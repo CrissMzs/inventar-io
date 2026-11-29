@@ -1,0 +1,988 @@
+<section class="movimientos-page">
+
+  <!-- CABECERA -->
+
+  <header class="page-header">
+
+    <div class="page-title">
+      <h1>Movimientos</h1>
+      <p>Registro de entradas, salidas y ajustes del inventario</p>
+    </div>
+
+    <div class="header-actions">
+
+      <div class="search-input">
+
+        <svg lucideSearch></svg>
+
+        <input
+          type="text"
+          placeholder="Buscar movimiento..."
+          aria-label="Buscar movimiento"
+          [(ngModel)]="busqueda"
+          (ngModelChange)="cambiarFiltros()">
+
+        @if (busqueda) {
+
+          <button
+            class="icon-button"
+            title="Limpiar búsqueda"
+            (click)="busqueda = ''; cambiarFiltros()">
+
+            <svg lucideX></svg>
+
+          </button>
+
+        }
+
+      </div>
+
+      <button
+        class="primary-button"
+        [disabled]="productosDisponibles.length === 0"
+        (click)="abrirModal()">
+
+        <svg lucidePlus></svg>
+        Nuevo movimiento
+
+      </button>
+
+    </div>
+
+  </header>
+
+
+  <!-- ESTADÍSTICAS ANIMADAS -->
+
+  <div class="statistics-grid">
+
+    <article class="statistic-card" style="--delay: 0ms">
+
+      <svg lucideArrowRight></svg>
+
+      <strong [appContador]="entradasMes"></strong>
+
+      <span>Entradas (mes)</span>
+
+    </article>
+
+    <article class="statistic-card" style="--delay: 40ms">
+
+      <svg lucideArrowLeft></svg>
+
+      <strong [appContador]="salidasMes"></strong>
+
+      <span>Salidas (mes)</span>
+
+    </article>
+
+    <article class="statistic-card" style="--delay: 80ms">
+
+      <svg lucideArrowLeftRight></svg>
+
+      <strong [appContador]="ajustesMes"></strong>
+
+      <span>Ajustes (mes)</span>
+
+    </article>
+
+    <article class="statistic-card" style="--delay: 120ms">
+
+      <svg lucideLayers></svg>
+
+      <strong [appContador]="totalMovimientos"></strong>
+
+      <span>Movimientos totales</span>
+
+    </article>
+
+  </div>
+
+
+  <!-- FILTROS -->
+
+  <div class="toolbar">
+
+    <div class="filters">
+
+      <div class="filter-input">
+
+        <select
+          aria-label="Filtrar por tipo"
+          [(ngModel)]="tipoSeleccionado"
+          (ngModelChange)="cambiarFiltros()">
+
+          <option value="">Todos los tipos</option>
+          <option value="entrada">Entradas</option>
+          <option value="salida">Salidas</option>
+          <option value="ajuste">Ajustes</option>
+
+        </select>
+
+      </div>
+
+      <div class="filter-input">
+
+        <svg lucideCalendar></svg>
+
+        <select
+          aria-label="Filtrar por fecha"
+          [(ngModel)]="fechaSeleccionada"
+          (ngModelChange)="cambiarFiltros()">
+
+          <option value="">Todas las fechas</option>
+          <option value="hoy">Hoy</option>
+          <option value="semana">Últimos 7 días</option>
+          <option value="mes">Este mes</option>
+          <option value="anio">Este año</option>
+
+        </select>
+
+      </div>
+
+      <div class="filter-input">
+
+        <select
+          aria-label="Filtrar por producto"
+          [(ngModel)]="filtroProductoId"
+          (ngModelChange)="cambiarFiltros()">
+
+          <option value="">Todos los productos</option>
+
+          @for (producto of productosHistoricos; track producto.id) {
+
+            <option [value]="producto.id">
+              {{ producto.nombre }}
+            </option>
+
+          }
+
+        </select>
+
+      </div>
+
+    </div>
+
+    <button
+      class="secondary-button"
+      [disabled]="exportando || movimientosFiltrados.length === 0"
+      (click)="exportar()">
+
+      <svg lucideDownload></svg>
+
+      {{ exportando ? 'Exportando...' : 'Exportar' }}
+
+    </button>
+
+  </div>
+
+
+  <!-- MENSAJES -->
+
+  @if (errorGeneral) {
+
+    <div class="error-message" role="alert">
+      {{ errorGeneral }}
+    </div>
+
+  }
+
+  @if (mensaje) {
+
+    <div class="success-message" role="status">
+
+      <svg lucideCheck></svg>
+
+      <span>{{ mensaje }}</span>
+
+      <button
+        class="icon-button"
+        title="Cerrar mensaje"
+        (click)="mensaje = ''">
+
+        <svg lucideX></svg>
+
+      </button>
+
+    </div>
+
+  }
+
+
+  <!-- HISTORIAL -->
+
+  <div class="movements-container">
+
+    @if (movimientosFiltrados.length === 0) {
+
+      <div class="empty-state">
+
+        <div class="empty-icon">
+          <svg lucideArrowLeftRight></svg>
+        </div>
+
+        @if (movimientos().length === 0) {
+
+          <h2>No hay movimientos registrados</h2>
+
+          <p>
+            Las entradas, salidas y ajustes del inventario
+            aparecerán aquí.
+          </p>
+
+          <button
+            class="primary-button"
+            [disabled]="productosDisponibles.length === 0"
+            (click)="abrirModal()">
+
+            <svg lucidePlus></svg>
+            Nuevo movimiento
+
+          </button>
+
+          @if (productosDisponibles.length === 0) {
+
+            <small>
+              Primero registra un producto activo en el catálogo.
+            </small>
+
+          }
+
+        } @else {
+
+          <h2>No se encontraron movimientos</h2>
+
+          <p>Intenta cambiar los filtros de búsqueda.</p>
+
+          <button
+            class="secondary-button"
+            (click)="limpiarFiltros()">
+
+            Limpiar filtros
+
+          </button>
+
+        }
+
+      </div>
+
+    } @else {
+
+      <div class="table-scroll">
+
+        <table class="movements-table">
+
+          <thead>
+
+            <tr>
+
+              <th>Fecha y hora</th>
+              <th>Tipo</th>
+              <th>Producto</th>
+              <th>Cantidad</th>
+              <th>Stock resultante</th>
+              <th>Referencia</th>
+              <th>Usuario</th>
+              <th></th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @for (
+              movimiento of movimientosPaginados;
+              track movimiento.id;
+              let i = $index
+            ) {
+
+              <tr
+                class="animated-row"
+                [style.--row-delay]="i * 35 + 'ms'">
+
+                <!-- FECHA -->
+
+                <td class="date-cell">
+
+                  {{ formatearFecha(movimiento.fecha) }}
+
+                </td>
+
+
+                <!-- TIPO -->
+
+                <td>
+
+                  <span
+                    class="movement-type"
+                    [class.adjustment]="movimiento.tipo === 'ajuste'">
+
+                    @switch (movimiento.tipo) {
+
+                      @case ('entrada') {
+                        <svg lucideArrowRight></svg>
+                      }
+
+                      @case ('salida') {
+                        <svg lucideArrowLeft></svg>
+                      }
+
+                      @case ('ajuste') {
+                        <svg lucideArrowLeftRight></svg>
+                      }
+
+                    }
+
+                    {{ nombreTipo(movimiento.tipo) }}
+
+                  </span>
+
+                </td>
+
+
+                <!-- PRODUCTO -->
+
+                <td>
+
+                  <div class="product-information">
+
+                    <div class="product-icon">
+
+                      @switch (
+                        iconoProducto(movimiento.productoNombre)
+                      ) {
+
+                        @case ('monitor') {
+                          <svg lucideMonitor></svg>
+                        }
+
+                        @case ('keyboard') {
+                          <svg lucideKeyboard></svg>
+                        }
+
+                        @case ('mouse') {
+                          <svg lucideMouse></svg>
+                        }
+
+                        @case ('headphones') {
+                          <svg lucideHeadphones></svg>
+                        }
+
+                        @case ('laptop') {
+                          <svg lucideLaptop></svg>
+                        }
+
+                        @default {
+                          <svg lucideBox></svg>
+                        }
+
+                      }
+
+                    </div>
+
+                    <div class="product-name">
+
+                      <strong>
+                        {{ movimiento.productoNombre }}
+                      </strong>
+
+                      <span>{{ movimiento.sku }}</span>
+
+                    </div>
+
+                  </div>
+
+                </td>
+
+
+                <!-- CANTIDAD -->
+
+                <td class="quantity-cell">
+
+                  {{ cantidadConSigno(movimiento.cantidad) }}
+
+                </td>
+
+
+                <!-- STOCK RESULTANTE -->
+
+                <td class="numeric">
+
+                  {{ movimiento.stockResultante }}
+
+                </td>
+
+
+                <!-- REFERENCIA -->
+
+                <td class="reference-cell">
+
+                  {{ movimiento.referencia || '—' }}
+
+                </td>
+
+
+                <!-- USUARIO -->
+
+                <td>
+
+                  <div class="user-cell">
+
+                    <svg lucideUserRound></svg>
+
+                    <span>{{ movimiento.usuario }}</span>
+
+                  </div>
+
+                </td>
+
+
+                <!-- ACCIONES -->
+
+                <td class="actions-cell">
+
+                  <button
+                    class="icon-button"
+                    title="Ver detalles"
+                    [attr.aria-label]="'Ver detalles de ' + movimiento.productoNombre"
+                    (click)="verDetalles(movimiento)">
+
+                    <svg lucideEllipsisVertical></svg>
+
+                  </button>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    }
+
+
+    <!-- PAGINACIÓN -->
+
+    <footer class="pagination">
+
+      <span>
+
+        Mostrando {{ primerMovimiento }}–{{ ultimoMovimiento }}
+        de {{ movimientosFiltrados.length }} movimientos
+
+      </span>
+
+      <div class="pagination-buttons">
+
+        <button
+          title="Página anterior"
+          [disabled]="paginaActual === 1"
+          (click)="cambiarPagina(paginaActual - 1)">
+
+          <svg lucideChevronLeft></svg>
+
+        </button>
+
+        @if (paginas[0] > 1) {
+
+          <button (click)="cambiarPagina(1)">1</button>
+
+          <span>...</span>
+
+        }
+
+        @for (pagina of paginas; track pagina) {
+
+          <button
+            [class.active]="pagina === paginaActual"
+            (click)="cambiarPagina(pagina)">
+
+            {{ pagina }}
+
+          </button>
+
+        }
+
+        @if (paginas[paginas.length - 1] < totalPaginas) {
+
+          <span>...</span>
+
+          <button (click)="cambiarPagina(totalPaginas)">
+
+            {{ totalPaginas }}
+
+          </button>
+
+        }
+
+        <button
+          title="Página siguiente"
+          [disabled]="paginaActual === totalPaginas"
+          (click)="cambiarPagina(paginaActual + 1)">
+
+          <svg lucideChevronRight></svg>
+
+        </button>
+
+      </div>
+
+    </footer>
+
+  </div>
+
+</section>
+
+
+<!-- ==========================================
+     MODAL NUEVO MOVIMIENTO
+=========================================== -->
+
+@if (modalAbierto) {
+
+  <div class="modal-overlay" (click)="cerrarModal()">
+
+    <section
+      class="movement-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="movement-title"
+      (click)="$event.stopPropagation()">
+
+      <header class="modal-header">
+
+        <div class="modal-heading">
+
+          <div class="modal-icon">
+            <svg lucideArrowLeftRight></svg>
+          </div>
+
+          <div>
+
+            <h2 id="movement-title">Nuevo movimiento</h2>
+
+            <p>Registra una entrada, salida o ajuste del inventario</p>
+
+          </div>
+
+        </div>
+
+        <button
+          class="icon-button"
+          title="Cerrar"
+          (click)="cerrarModal()">
+
+          <svg lucideX></svg>
+
+        </button>
+
+      </header>
+
+
+      <form
+        #movimientoForm="ngForm"
+        (ngSubmit)="guardarMovimiento()">
+
+        <div class="modal-body">
+
+
+          <!-- TIPO DE MOVIMIENTO -->
+
+          <div class="form-field">
+
+            <span>Tipo de movimiento *</span>
+
+            <div class="movement-selector">
+
+              <button
+                type="button"
+                [class.active]="tipoMovimiento === 'entrada'"
+                (click)="cambiarTipo('entrada')">
+
+                <svg lucideArrowRight></svg>
+                Entrada
+
+              </button>
+
+              <button
+                type="button"
+                [class.active]="tipoMovimiento === 'salida'"
+                (click)="cambiarTipo('salida')">
+
+                <svg lucideArrowLeft></svg>
+                Salida
+
+              </button>
+
+              <button
+                type="button"
+                [class.active]="tipoMovimiento === 'ajuste'"
+                (click)="cambiarTipo('ajuste')">
+
+                <svg lucideArrowLeftRight></svg>
+                Ajuste
+
+              </button>
+
+            </div>
+
+          </div>
+
+
+          <div class="form-grid">
+
+
+            <!-- PRODUCTO -->
+
+            <label class="form-field">
+
+              <span>Producto *</span>
+
+              <div class="input-wrapper">
+
+                <svg lucideBox></svg>
+
+                <select
+                  name="producto"
+                  [(ngModel)]="productoSeleccionadoId"
+                  (ngModelChange)="cambiarProducto()"
+                  required>
+
+                  <option value="" disabled>
+                    Seleccionar producto
+                  </option>
+
+                  @for (producto of productosDisponibles; track producto.id) {
+
+                    <option [value]="producto.id">
+
+                      {{ producto.nombre }} ({{ producto.sku }})
+
+                    </option>
+
+                  }
+
+                </select>
+
+              </div>
+
+            </label>
+
+
+            <!-- CANTIDAD -->
+
+            <label class="form-field">
+
+              <span>
+
+                {{ tipoMovimiento === 'ajuste'
+                  ? 'Nuevo stock'
+                  : 'Cantidad' }} *
+
+              </span>
+
+              <div class="input-wrapper">
+
+                <input
+                  type="number"
+                  name="cantidad"
+                  [min]="tipoMovimiento === 'ajuste' ? 0 : 1"
+                  step="1"
+                  [(ngModel)]="cantidad"
+                  (ngModelChange)="error = ''"
+                  required>
+
+              </div>
+
+            </label>
+
+
+            <!-- UBICACIÓN -->
+
+            <label class="form-field">
+
+              <span>Ubicación</span>
+
+              <div class="input-wrapper">
+
+                <svg lucideMapPin></svg>
+
+                <input
+                  type="text"
+                  [value]="productoSeleccionado?.ubicacion || 'Sin ubicación'"
+                  readonly>
+
+              </div>
+
+            </label>
+
+
+            <!-- REFERENCIA -->
+
+            <label class="form-field">
+
+              <span>Referencia</span>
+
+              <div class="input-wrapper">
+
+                <svg lucideTag></svg>
+
+                <input
+                  type="text"
+                  name="referencia"
+                  maxlength="100"
+                  placeholder="Ej. COMP-0143"
+                  [(ngModel)]="referencia">
+
+              </div>
+
+            </label>
+
+
+            <!-- NOTA -->
+
+            <label class="form-field full-width">
+
+              <span>Nota (opcional)</span>
+
+              <div class="textarea-wrapper">
+
+                <svg lucideFileText></svg>
+
+                <textarea
+                  name="nota"
+                  rows="3"
+                  maxlength="2000"
+                  placeholder="Describe el motivo del movimiento..."
+                  [(ngModel)]="nota">
+                </textarea>
+
+              </div>
+
+            </label>
+
+          </div>
+
+
+          <!-- VISTA PREVIA DEL STOCK -->
+
+          @if (productoSeleccionado; as producto) {
+
+            <div class="stock-preview">
+
+              <div>
+
+                <span>Stock actual</span>
+
+                <strong [appContador]="producto.stock"></strong>
+
+              </div>
+
+              <svg lucideArrowRight></svg>
+
+              <div>
+
+                <span>Stock resultante</span>
+
+                <strong
+                  [class.invalid-stock]="
+                    stockResultante !== null &&
+                    stockResultante < 0
+                  "
+                  [appContador]="stockResultante ?? 0">
+                </strong>
+
+              </div>
+
+            </div>
+
+            @if (stockResultante !== null && stockResultante < 0) {
+
+              <div class="error-message">
+
+                No existen suficientes unidades para realizar esta salida.
+
+              </div>
+
+            }
+
+          }
+
+          @if (error) {
+
+            <div class="error-message" role="alert">
+              {{ error }}
+            </div>
+
+          }
+
+        </div>
+
+
+        <!-- PIE DEL MODAL -->
+
+        <footer class="modal-footer">
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="cerrarModal()">
+
+            Cancelar
+
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="movimientoForm.invalid || !movimientoValido">
+
+            <svg lucideCheck></svg>
+            Registrar movimiento
+
+          </button>
+
+        </footer>
+
+      </form>
+
+    </section>
+
+  </div>
+
+}
+
+
+<!-- ==========================================
+     MODAL DETALLES DEL MOVIMIENTO
+=========================================== -->
+
+@if (movimientoDetalle; as movimiento) {
+
+  <div class="modal-overlay" (click)="cerrarDetalles()">
+
+    <section
+      class="movement-modal detail-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detail-title"
+      (click)="$event.stopPropagation()">
+
+      <header class="modal-header">
+
+        <div class="modal-heading">
+
+          <div class="modal-icon">
+            <svg lucideFileText></svg>
+          </div>
+
+          <div>
+
+            <h2 id="detail-title">Detalles del movimiento</h2>
+
+            <p>{{ formatearFecha(movimiento.fecha) }}</p>
+
+          </div>
+
+        </div>
+
+        <button
+          class="icon-button"
+          title="Cerrar"
+          (click)="cerrarDetalles()">
+
+          <svg lucideX></svg>
+
+        </button>
+
+      </header>
+
+      <div class="modal-body">
+
+        <div class="detail-grid">
+
+          <div class="detail-field">
+            <span>Producto</span>
+            <strong>{{ movimiento.productoNombre }}</strong>
+          </div>
+
+          <div class="detail-field">
+            <span>SKU</span>
+            <strong>{{ movimiento.sku }}</strong>
+          </div>
+
+          <div class="detail-field">
+            <span>Tipo de movimiento</span>
+            <strong>{{ nombreTipo(movimiento.tipo) }}</strong>
+          </div>
+
+          <div class="detail-field">
+            <span>Cantidad</span>
+            <strong>{{ cantidadConSigno(movimiento.cantidad) }}</strong>
+          </div>
+
+          <div class="detail-field">
+            <span>Ubicación</span>
+            <strong>{{ movimiento.ubicacion || 'Sin ubicación' }}</strong>
+          </div>
+
+          <div class="detail-field">
+            <span>Referencia</span>
+            <strong>{{ movimiento.referencia || 'Sin referencia' }}</strong>
+          </div>
+
+          <div class="detail-field full-width">
+            <span>Usuario</span>
+            <strong>{{ movimiento.usuario }}</strong>
+          </div>
+
+        </div>
+
+        <div class="stock-preview">
+
+          <div>
+            <span>Stock anterior</span>
+            <strong [appContador]="movimiento.stockAnterior"></strong>
+          </div>
+
+          <svg lucideArrowRight></svg>
+
+          <div>
+            <span>Stock resultante</span>
+            <strong [appContador]="movimiento.stockResultante"></strong>
+          </div>
+
+        </div>
+
+        <div class="detail-note">
+
+          <span>Nota</span>
+
+          <p>{{ movimiento.nota || 'Sin notas adicionales.' }}</p>
+
+        </div>
+
+      </div>
+
+      <footer class="modal-footer">
+
+        <button
+          class="primary-button"
+          (click)="cerrarDetalles()">
+
+          Cerrar
+
+        </button>
+
+      </footer>
+
+    </section>
+
+  </div>
+
+}

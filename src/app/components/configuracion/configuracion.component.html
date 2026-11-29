@@ -1,0 +1,164 @@
+<section class="settings-page">
+  <header class="page-header"><h1>Configuración</h1><p>Personaliza el sistema y gestiona sus parámetros</p></header>
+  <div class="settings-layout">
+    <aside class="settings-nav" aria-label="Secciones de configuración">
+      <h2>Configuración</h2>
+      @for (item of menu; track item.id) {
+        <button type="button" [class.active]="pestana() === item.id" [attr.aria-pressed]="pestana() === item.id" (click)="cambiarPestana(item.id)">
+          @switch (item.id) {
+            @case ('general') { <svg lucideSettings></svg> }
+            @case ('usuarios') { <svg lucideUsers></svg> }
+            @case ('categorias') { <svg lucideBox></svg> }
+            @case ('ubicaciones') { <svg lucideMapPin></svg> }
+            @case ('acerca') { <svg lucideInfo></svg> }
+          }
+          <span>{{ item.nombre }}</span>
+        </button>
+      }
+    </aside>
+    <main class="settings-content">
+      @for (seccion of [vista()]; track seccion.id) {
+        <div class="tab-content">
+          <header class="section-header">
+            @switch (seccion.id) {
+              @case ('general') { <svg lucideSettings></svg> }
+              @case ('usuarios') { <svg lucideUsers></svg> }
+              @case ('categorias') { <svg lucideBox></svg> }
+              @case ('ubicaciones') { <svg lucideMapPin></svg> }
+              @case ('acerca') { <svg lucideInfo></svg> }
+            }
+            <div><h2>{{ seccion.nombre }}</h2><p>{{ seccion.descripcion }}</p></div>
+          </header>
+          @if (error) { <div class="error-message" role="alert">{{ error }}</div> }
+          @if (mensaje) { <div class="success-message" role="status"><svg lucideCheck></svg><span>{{ mensaje }}</span><button class="icon-button" title="Cerrar aviso" (click)="mensaje = ''"><svg lucideX></svg></button></div> }
+          @switch (seccion.id) {
+            @case ('general') {
+              <div class="demo-note"><svg lucideInfo></svg><span>Vista previa de ajustes. Estos controles todavía no modifican el sistema ni se guardan.</span></div>
+              <article class="settings-card" style="--delay: 0ms">
+                <h3><svg lucideMonitor></svg> Información de la empresa</h3>
+                <div class="form-grid">
+                  <label class="field full"><span>Nombre de la empresa</span><input [(ngModel)]="general.empresa" placeholder="Mi Empresa"></label>
+                  <label class="field"><span>RFC (opcional)</span><input [(ngModel)]="general.rfc" placeholder="XAXX010101000"></label>
+                  <label class="field"><span>Teléfono</span><input [(ngModel)]="general.telefono" placeholder="951 123 4567" type="tel"></label>
+                </div>
+              </article>
+              <article class="settings-card" style="--delay: 45ms">
+                <h3><svg lucideBox></svg> Preferencias</h3>
+                <label class="preference"><span><svg lucideBell></svg> Alertas de bajo stock</span><input class="switch" type="checkbox" role="switch" [(ngModel)]="general.alertas"></label>
+                <label class="preference"><span><svg lucideRefreshCw></svg> Actualizar stock automáticamente</span><input class="switch" type="checkbox" role="switch" [(ngModel)]="general.actualizar"></label>
+                <label class="preference"><span><svg lucideBan></svg> Permitir stock negativo</span><input class="switch" type="checkbox" role="switch" [(ngModel)]="general.negativo"></label>
+              </article>
+              <article class="settings-card" style="--delay: 90ms">
+                <h3><svg lucideCalendar></svg> Formato</h3>
+                <label class="preference"><span><svg lucideCalendar></svg> Formato de fecha</span><select [(ngModel)]="general.fecha"><option>dd/MM/yyyy</option><option>MM/dd/yyyy</option><option>yyyy-MM-dd</option></select></label>
+                <label class="preference"><span><svg lucideClock></svg> Formato de hora</span><select [(ngModel)]="general.hora"><option>24 horas</option><option>12 horas</option></select></label>
+              </article>
+              <div class="general-footer"><button class="primary-button" disabled title="Disponible en una próxima actualización">Guardar cambios</button></div>
+            }
+            @case ('acerca') {
+              <article class="settings-card about-card">
+                <div class="app-brand"><svg lucideBox></svg><h2>Inventar-IO</h2><p>Sistema de Gestión de Inventarios</p><span class="pill">{{ version }}</span></div>
+                <div class="about-row"><span><svg lucideMonitor></svg> Desarrollado por</span><strong>CrissMzs</strong></div>
+                <div class="about-row"><span><svg lucideInfo></svg> Licencia</span><span>No especificada</span></div>
+                <button type="button" class="about-row about-link" (click)="abrirDocumentacion()"><span><svg lucideFileText></svg> Documentación</span><svg lucideArrowRight></svg></button>
+                <div class="about-row"><span><svg lucideRefreshCw></svg> Buscar actualizaciones</span><button class="secondary-button" disabled title="Disponible próximamente">Verificar</button></div>
+                <div class="about-row">
+                  <span><svg lucideBox></svg> Datos de demostración</span>
+                  <button type="button" class="primary-button" [disabled]="demoCargada()" (click)="confirmarDemo = true">
+                    {{ demoCargada() ? 'Demo cargada' : 'Cargar demo' }}
+                  </button>
+                </div>
+              </article>
+            }
+            @default {
+              <div class="catalog-toolbar">
+                <div class="search-input"><svg lucideSearch></svg><input [placeholder]="'Buscar ' + singular + '...'" [attr.aria-label]="'Buscar ' + singular" [ngModel]="busqueda()" (ngModelChange)="buscar($event)">@if (busqueda()) { <button class="icon-button" title="Limpiar búsqueda" (click)="buscar('')"><svg lucideX></svg></button> }</div>
+                <button class="primary-button" (click)="abrirFormulario()"><svg lucidePlus></svg>{{ nuevoTexto }}</button>
+              </div>
+              @if (seccion.id === 'usuarios') { <div class="demo-note"><svg lucideInfo></svg><span>Los perfiles son locales. Cambia de usuario desde el sidebar; los roles aún no limitan permisos.</span></div> }
+              <div class="table-card">
+                <div class="table-scroll"><table>
+                  <thead><tr>
+                    <th>{{ seccion.id === 'usuarios' ? 'Usuario' : seccion.id === 'categorias' ? 'Categoría' : 'Ubicación' }}</th>
+                    <th>{{ seccion.id === 'usuarios' ? 'Rol' : seccion.id === 'categorias' ? 'Productos' : 'Descripción' }}</th>
+                    @if (seccion.id !== 'categorias') { <th>Estado</th> }
+                    <th>Acciones</th>
+                  </tr></thead>
+                  <tbody>
+                    @for (f of visibles(); track f.id; let i = $index) {
+                      <tr [style.--delay]="i * 35 + 'ms'">
+                        <td><div class="name-cell">
+                          @switch (seccion.id) {
+                            @case ('usuarios') { <svg lucideUserRound></svg> }
+                            @case ('categorias') { <svg lucideBox></svg> }
+                            @default { <svg lucideMapPin></svg> }
+                          }
+                          <div><strong>{{ f.nombre }}</strong>@if (f.actual) { <small>Usuario actual</small> }</div>
+                        </div></td>
+                        <td>@switch (seccion.id) {
+                          @case ('categorias') { <strong class="numeric" [appContador]="f.total"></strong> }
+                          @case ('usuarios') { <span class="pill">{{ f.detalle }}</span> }
+                          @default { <span>{{ f.detalle || '—' }}</span> }
+                        }</td>
+                        @if (seccion.id !== 'categorias') { <td><span class="pill" [class.inactive]="!f.activo">{{ f.activo ? 'Activo' : 'Inactivo' }}</span></td> }
+                        <td><div class="row-actions"><button class="icon-button" title="Editar" [attr.aria-label]="'Editar ' + f.nombre" (click)="abrirFormulario(f)"><svg lucidePencil></svg></button><button class="icon-button" title="Eliminar" [disabled]="f.actual" [attr.aria-label]="'Eliminar ' + f.nombre" (click)="pedirEliminar(f)"><svg lucideTrash2></svg></button></div></td>
+                      </tr>
+                    } @empty {
+                      <tr><td [attr.colspan]="seccion.id === 'categorias' ? 3 : 4"><div class="empty-state"><svg lucideBox></svg><strong>No hay resultados</strong><span>{{ busqueda() ? 'Prueba con otra búsqueda.' : 'Agrega un registro para comenzar.' }}</span></div></td></tr>
+                    }
+                  </tbody>
+                </table></div>
+                <footer class="pagination"><span>{{ filas().length }} registro(s)</span><div><button title="Página anterior" [disabled]="paginaActual() === 1" (click)="cambiarPagina(paginaActual()-1)"><svg lucideChevronLeft></svg></button>@for (n of paginas(); track n) { <button [class.active]="n === paginaActual()" (click)="cambiarPagina(n)">{{ n }}</button> }<button title="Página siguiente" [disabled]="paginaActual() === totalPaginas()" (click)="cambiarPagina(paginaActual()+1)"><svg lucideChevronRight></svg></button></div></footer>
+              </div>
+            }
+          }
+        </div>
+      }
+    </main>
+  </div>
+</section>
+
+@if (modal) {
+  <div class="modal-overlay" (click)="cerrarModal()">
+    <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" (click)="$event.stopPropagation()">
+      <header class="modal-header"><div class="modal-heading"><div class="modal-icon">
+        @if (modal === 'eliminar') { <svg lucideTrash2></svg> } @else { @switch (modalCatalogo) { @case ('usuarios') { <svg lucideUsers></svg> } @case ('categorias') { <svg lucideBox></svg> } @case ('ubicaciones') { <svg lucideMapPin></svg> } } }
+      </div><div><h2 id="settings-modal-title">{{ modal === 'eliminar' ? 'Eliminar ' + modalSingular : modalTitulo }}</h2><p>{{ modal === 'eliminar' ? 'Confirma esta operación' : 'Completa la información del registro' }}</p></div></div><button class="icon-button" title="Cerrar" (click)="cerrarModal()"><svg lucideX></svg></button></header>
+      @if (modal === 'editar') {
+        <form #registroForm="ngForm" (ngSubmit)="guardar()">
+          <div class="modal-body">
+            <label class="field"><span>Nombre *</span><input name="nombre" [(ngModel)]="formulario.nombre" maxlength="100" required></label>
+            @if (modalCatalogo === 'usuarios') { <label class="field"><span>Rol *</span><select name="rol" [(ngModel)]="formulario.rol" required>@for (rol of roles; track rol) { <option [value]="rol">{{ rol }}</option> }</select></label> }
+            @if (modalCatalogo === 'ubicaciones') { <label class="field"><span>Descripción</span><textarea name="descripcion" [(ngModel)]="formulario.descripcion" rows="3" maxlength="500"></textarea></label> }
+            @if (modalCatalogo !== 'categorias') { <label class="preference"><span>Registro activo</span><input class="switch" type="checkbox" name="activo" role="switch" [(ngModel)]="formulario.activo"></label> }
+            @if (editandoId && modalCatalogo !== 'usuarios') { <p class="hint">El cambio de nombre se aplicará a los productos asociados. El historial no se modificará.</p> }
+            @if (errorModal) { <div class="error-message" role="alert">{{ errorModal }}</div> }
+          </div>
+          <footer class="modal-footer"><button type="button" class="secondary-button" (click)="cerrarModal()">Cancelar</button><button type="submit" class="primary-button" [disabled]="registroForm.invalid || !formulario.nombre.trim()"><svg lucideCheck></svg>{{ editandoId ? 'Guardar cambios' : 'Crear registro' }}</button></footer>
+        </form>
+      } @else {
+        <div class="modal-body"><p>¿Deseas eliminar <strong>{{ eliminarFila?.nombre }}</strong>? El historial anterior se conservará.</p>@if (errorModal) { <div class="error-message" role="alert">{{ errorModal }}</div> }</div>
+        <footer class="modal-footer"><button class="secondary-button" (click)="cerrarModal()">Cancelar</button><button class="primary-button" (click)="confirmarEliminar()"><svg lucideTrash2></svg>Eliminar</button></footer>
+      }
+    </section>
+  </div>
+}
+
+@if (confirmarDemo) {
+  <div class="modal-overlay" (click)="confirmarDemo = false">
+    <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="demo-title" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div class="modal-heading"><div class="modal-icon"><svg lucideBox></svg></div><div><h2 id="demo-title">Cargar demo</h2><p>Datos simulados para probar Inventar-IO</p></div></div>
+        <button type="button" class="icon-button" title="Cerrar" (click)="confirmarDemo = false"><svg lucideX></svg></button>
+      </header>
+      <div class="modal-body">
+        <p>Se añadirán 24 productos de cómputo y más de 100 movimientos desde el 25 de noviembre de 2026 hasta ahora.</p>
+        <p>Los datos se guardarán en el inventario local junto con tus registros actuales. Los reportes también incluirán estos datos simulados. Esta carga solo se puede realizar una vez.</p>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="secondary-button" (click)="confirmarDemo = false">Cancelar</button>
+        <button type="button" class="primary-button" [disabled]="demoCargada()" (click)="cargarDemo()"><svg lucideCheck></svg> Cargar demo</button>
+      </footer>
+    </section>
+  </div>
+}

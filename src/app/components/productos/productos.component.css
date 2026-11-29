@@ -1,0 +1,1012 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.productos-page {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: 100%;
+}
+
+/* ========================================
+   CABECERA
+======================================== */
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.page-title h1 {
+  margin: 0 0 5px;
+  font-size: 32px;
+  font-weight: 750;
+  letter-spacing: -1px;
+}
+
+.page-title p {
+  margin: 0;
+  color: #626262;
+  font-size: 15px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* ========================================
+   BOTONES
+======================================== */
+
+.primary-button,
+.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 19px;
+  height: 43px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
+  transition: 160ms ease;
+}
+
+.primary-button {
+  background: #262626;
+  color: #ffffff;
+  border: 1px solid #262626;
+}
+
+.primary-button:hover:not(:disabled) {
+  background: #414141;
+  border-color: #414141;
+}
+
+.primary-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.secondary-button {
+  background: #ffffff;
+  color: #222222;
+  border: 1px solid #dddddd;
+}
+
+.secondary-button:hover:not(:disabled) {
+  background: #f2f2f2;
+}
+
+.primary-button svg,
+.secondary-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 35px;
+  height: 35px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  color: #333333;
+  background: transparent;
+  transition: 150ms ease;
+}
+
+.icon-button:hover {
+  background: #eaeaea;
+}
+
+.icon-button svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.8;
+}
+
+.delete-button:hover {
+  color: #a52626;
+  background: #f9e8e8;
+}
+
+/* ========================================
+   BUSCADOR
+======================================== */
+
+.search-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 310px;
+  height: 43px;
+  padding: 0 14px;
+  background: #f8f8f8;
+  border: 1px solid #e1e1e1;
+  border-radius: 11px;
+  transition: 150ms ease;
+}
+
+.search-input:focus-within {
+  border-color: #999999;
+  background: #ffffff;
+}
+
+.search-input > svg {
+  color: #444444;
+  width: 21px;
+  height: 21px;
+}
+
+.search-input input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 14px;
+}
+
+.search-input input::placeholder {
+  color: #858585;
+}
+
+.search-input .icon-button {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+/* ========================================
+   FILTROS
+======================================== */
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+}
+
+.filters {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.filters select {
+  min-width: 220px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid #e0e0e0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #262626;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.filters select:hover {
+  background: #fafafa;
+}
+
+.view-switch {
+  display: flex;
+  padding: 3px;
+  border: 1px solid #e1e1e1;
+  border-radius: 11px;
+  background: #fafafa;
+}
+
+.view-switch button {
+  width: 43px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #555555;
+  transition: 150ms ease;
+}
+
+.view-switch button.active {
+  background: #e5e5e5;
+  color: #111111;
+}
+
+.view-switch button:hover {
+  background: #eeeeee;
+}
+
+/* ========================================
+   SELECCIÓN MÚLTIPLE
+======================================== */
+
+.selection-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  gap: 15px;
+  background: #f5f5f5;
+  border: 1px solid #e3e3e3;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.selection-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.selection-actions button {
+  height: 35px;
+}
+
+/* ========================================
+   TABLA DE PRODUCTOS
+======================================== */
+
+.catalog-container {
+  width: 100%;
+  border: 1px solid #e1e1e1;
+  border-radius: 13px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.products-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.products-table thead {
+  background: #f0f0f0;
+}
+
+.products-table th {
+  padding: 16px 12px;
+  text-align: left;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.products-table td {
+  padding: 14px 12px;
+  height: 70px;
+  border-bottom: 1px solid #ededed;
+  white-space: nowrap;
+}
+
+.products-table tbody tr {
+  transition: background 120ms ease;
+}
+
+.products-table tbody tr:hover {
+  background: #f8f8f8;
+}
+
+.products-table tbody tr.selected {
+  background: #f1f1f1;
+}
+
+.products-table th:nth-child(n+4),
+.products-table td:nth-child(n+4) {
+  text-align: center;
+}
+
+.products-table .checkbox-column {
+  width: 48px;
+  text-align: center;
+  padding-left: 17px;
+  padding-right: 5px;
+}
+
+.product-information {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.product-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background: #f0f0f0;
+  color: #202020;
+}
+
+.product-icon svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.7;
+}
+
+.product-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.product-name strong {
+  font-weight: 650;
+  font-size: 15px;
+}
+
+.product-name span {
+  color: #777777;
+  font-size: 12px;
+}
+
+.numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 15px;
+  min-width: 90px;
+  font-size: 12px;
+  font-weight: 550;
+  border-radius: 50px;
+  color: #262626;
+  background: #eeeeee;
+}
+
+.status.low {
+  background: #d2d2d2;
+  color: #111111;
+}
+
+.status.inactive {
+  background: #f4f4f4;
+  color: #999999;
+}
+
+.table-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ========================================
+   VISTA DE CUADRÍCULA
+======================================== */
+
+.products-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fill, minmax(220px, 1fr));
+  gap: 18px;
+  padding: 20px;
+}
+
+.product-card {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  background: #ffffff;
+  border: 1px solid #e3e3e3;
+  border-radius: 13px;
+  padding: 18px;
+  transition: 150ms ease;
+}
+
+.product-card:hover {
+  border-color: #b9b9b9;
+  transform: translateY(-2px);
+}
+
+.product-card.selected {
+  background: #f7f7f7;
+  border-color: #888888;
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.card-top .product-icon {
+  width: 54px;
+  height: 54px;
+}
+
+.card-name h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.card-name span {
+  color: #777777;
+  font-size: 12px;
+}
+
+.card-price {
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+}
+
+.card-stock {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 12px;
+  gap: 10px;
+  border-radius: 9px;
+  background: #f7f7f7;
+}
+
+.card-stock > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.card-stock span {
+  color: #777777;
+  font-size: 11px;
+}
+
+.card-stock strong {
+  font-size: 19px;
+  font-weight: 650;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+}
+
+/* ========================================
+   ESTADO VACÍO
+======================================== */
+
+.empty-state {
+  min-height: 340px;
+  padding: 40px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+}
+
+.empty-icon {
+  width: 78px;
+  height: 78px;
+  display: grid;
+  place-items: center;
+  background: #f3f3f3;
+  border-radius: 20px;
+  color: #555555;
+  margin-bottom: 20px;
+}
+
+.empty-icon svg {
+  width: 40px;
+  height: 40px;
+  stroke-width: 1.5;
+}
+
+.empty-state h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.empty-state p {
+  margin: 0 0 22px;
+  color: #777777;
+  font-size: 14px;
+}
+
+/* ========================================
+   PAGINACIÓN
+======================================== */
+
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 17px 20px;
+  border-top: 1px solid #ededed;
+}
+
+.pagination > span {
+  font-size: 13px;
+  color: #666666;
+}
+
+.pagination-buttons {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.pagination-buttons button {
+  min-width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  border: 1px solid #e3e3e3;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #333333;
+  transition: 150ms ease;
+}
+
+.pagination-buttons button:hover:not(:disabled) {
+  background: #eeeeee;
+}
+
+.pagination-buttons button.active {
+  background: #272727;
+  color: #ffffff;
+  border-color: #272727;
+}
+
+.pagination-buttons button.active:hover {
+  background: #414141;
+}
+
+.pagination-buttons svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* ========================================
+   MODAL
+======================================== */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: fade-in 160ms ease;
+}
+
+.product-modal {
+  width: 720px;
+  max-width: 100%;
+  max-height: calc(100dvh - 48px);
+  background: #ffffff;
+  border-radius: 19px;
+  overflow: auto;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.17);
+  animation: modal-in 180ms ease;
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 22px 26px;
+  border-bottom: 1px solid #e7e7e7;
+}
+
+.modal-heading {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.modal-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  background: #f0f0f0;
+  border-radius: 13px;
+}
+
+.modal-icon svg {
+  width: 39px;
+  height: 39px;
+  stroke-width: 1.6;
+}
+
+.modal-header h2 {
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.7px;
+  margin: 0 0 5px;
+}
+
+.modal-header p {
+  margin: 0;
+  font-size: 14px;
+  color: #666666;
+}
+
+.close-button svg {
+  width: 25px;
+  height: 25px;
+}
+
+.modal-body {
+  padding: 23px 26px;
+}
+
+/* ========================================
+   FORMULARIO
+======================================== */
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 19px 22px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.form-field > span {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 13px;
+  height: 43px;
+  border: 1px solid #dddddd;
+  border-radius: 9px;
+  background: #ffffff;
+  transition: 150ms ease;
+}
+
+.input-wrapper:focus-within,
+.textarea-wrapper:focus-within {
+  border-color: #777777;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.045);
+}
+
+.input-wrapper svg,
+.textarea-wrapper svg {
+  width: 21px;
+  height: 21px;
+  color: #333333;
+  stroke-width: 1.8;
+}
+
+.input-wrapper input,
+.input-wrapper select {
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #222222;
+  font-size: 14px;
+}
+
+.input-wrapper input::placeholder {
+  color: #999999;
+}
+
+.input-wrapper select {
+  cursor: pointer;
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+.textarea-wrapper {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 13px;
+  border: 1px solid #dddddd;
+  border-radius: 9px;
+  transition: 150ms ease;
+}
+
+.textarea-wrapper textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 65px;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: vertical;
+  font-size: 14px;
+  color: #222222;
+}
+
+/* ========================================
+   SELECTOR DE ESTADO
+======================================== */
+
+.state-switch {
+  display: flex;
+  background: #f5f5f5;
+  border: 1px solid #e5e5e5;
+  border-radius: 9px;
+  height: 43px;
+  overflow: hidden;
+}
+
+.state-switch button {
+  flex: 1;
+  padding: 0 5px;
+  font-size: 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #333333;
+  transition: 150ms ease;
+}
+
+.state-switch button.active {
+  background: #262626;
+  color: #ffffff;
+}
+
+.state-switch button:hover:not(:disabled):not(.active) {
+  background: #e7e7e7;
+}
+
+/* ========================================
+   PIE DEL MODAL
+======================================== */
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  border-top: 1px solid #e5e5e5;
+  padding: 17px 26px;
+}
+
+.modal-footer button {
+  height: 45px;
+}
+
+.error-message {
+  padding: 12px 14px;
+  border: 1px solid #ebcece;
+  border-radius: 8px;
+  background: #fff3f3;
+  color: #a42a2a;
+  font-size: 13px;
+}
+
+.modal-body .error-message {
+  margin-top: 18px;
+}
+
+/* ========================================
+   MODAL DE ELIMINACIÓN
+======================================== */
+
+.delete-modal {
+  width: 410px;
+  max-width: 100%;
+  background: #ffffff;
+  padding: 26px;
+  border-radius: 17px;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.17);
+  animation: modal-in 180ms ease;
+}
+
+.delete-modal-icon {
+  width: 52px;
+  height: 52px;
+  background: #f0f0f0;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+
+.delete-modal-icon svg {
+  width: 27px;
+  height: 27px;
+}
+
+.delete-modal h2 {
+  margin: 18px 0 10px;
+  font-size: 21px;
+}
+
+.delete-modal p {
+  color: #666666;
+  font-size: 14px;
+  line-height: 1.65;
+  margin: 0 0 24px;
+}
+
+.delete-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* ========================================
+   ANIMACIONES
+======================================== */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 1200px) {
+
+  .header-actions {
+    flex: 1;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .search-input {
+    width: 240px;
+  }
+
+  .filters select {
+    min-width: 180px;
+  }
+
+}
+
+@media (max-width: 900px) {
+
+  .page-header {
+    flex-direction: column;
+  }
+
+  .header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .search-input {
+    flex: 1;
+  }
+
+  .toolbar {
+    align-items: flex-end;
+  }
+
+  .filters {
+    flex: 1;
+  }
+
+  .filters select {
+    width: 100%;
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+  }
+
+  .selection-bar {
+    flex-wrap: wrap;
+  }
+
+}
+
+@media (max-width: 600px) {
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-overlay {
+    padding: 12px;
+  }
+
+  .product-modal {
+    max-height: calc(100dvh - 24px);
+  }
+
+  .modal-header,
+  .modal-body,
+  .modal-footer {
+    padding: 16px;
+  }
+
+  .modal-icon {
+    width: 45px;
+    height: 45px;
+  }
+
+  .modal-icon svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  .modal-header h2 {
+    font-size: 21px;
+  }
+
+  .modal-header p {
+    font-size: 12px;
+  }
+
+  .header-actions > .primary-button {
+    width: 100%;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+}

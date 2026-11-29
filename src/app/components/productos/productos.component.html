@@ -1,0 +1,968 @@
+<section class="productos-page">
+
+  <!-- CABECERA -->
+
+  <header class="page-header">
+
+    <div class="page-title">
+
+      <h1>Productos</h1>
+
+      <p>Gestiona el catálogo de productos del inventario</p>
+
+    </div>
+
+    <div class="header-actions">
+
+      <div class="search-input">
+
+        <svg lucideSearch></svg>
+
+        <input
+          type="text"
+          placeholder="Buscar producto..."
+          aria-label="Buscar producto"
+          [(ngModel)]="busqueda"
+          (ngModelChange)="cambiarFiltros()">
+
+        @if (busqueda) {
+
+          <button
+            class="icon-button"
+            title="Limpiar búsqueda"
+            (click)="busqueda = ''; cambiarFiltros()">
+
+            <svg lucideX></svg>
+
+          </button>
+
+        }
+
+      </div>
+
+      <button
+        class="primary-button"
+        (click)="abrirNuevoProducto()">
+
+        <svg lucidePlus></svg>
+        Nuevo producto
+
+      </button>
+
+    </div>
+
+  </header>
+
+
+  <!-- FILTROS -->
+
+  <div class="toolbar">
+
+    <div class="filters">
+
+      <select
+        aria-label="Filtrar por categoría"
+        [(ngModel)]="categoriaSeleccionada"
+        (ngModelChange)="cambiarFiltros()">
+
+        <option value="">Todas las categorías</option>
+
+        @for (categoria of categorias; track categoria) {
+
+          <option [value]="categoria">
+            {{ categoria }}
+          </option>
+
+        }
+
+      </select>
+
+      <select
+        aria-label="Filtrar por estado"
+        [(ngModel)]="estadoSeleccionado"
+        (ngModelChange)="cambiarFiltros()">
+
+        <option value="">Todos los estados</option>
+
+        @for (estado of estados; track estado) {
+
+          <option [value]="estado">
+            {{ estado }}
+          </option>
+
+        }
+
+      </select>
+
+    </div>
+
+    <div class="view-switch">
+
+      <button
+        title="Vista de lista"
+        [class.active]="vista === 'lista'"
+        [attr.aria-pressed]="vista === 'lista'"
+        (click)="cambiarVista('lista')">
+
+        <svg lucideList></svg>
+
+      </button>
+
+      <button
+        title="Vista de cuadrícula"
+        [class.active]="vista === 'cuadricula'"
+        [attr.aria-pressed]="vista === 'cuadricula'"
+        (click)="cambiarVista('cuadricula')">
+
+        <svg lucideLayoutGrid></svg>
+
+      </button>
+
+    </div>
+
+  </div>
+
+
+  <!-- MENSAJES -->
+
+  @if (errorGeneral) {
+
+    <div class="error-message" role="alert">
+      {{ errorGeneral }}
+    </div>
+
+  }
+
+
+  <!-- SELECCIÓN MÚLTIPLE -->
+
+  @if (seleccionados.size > 0) {
+
+    <div class="selection-bar">
+
+      <span>
+        {{ seleccionados.size }} producto(s) seleccionado(s)
+      </span>
+
+      <div class="selection-actions">
+
+        <button
+          class="secondary-button"
+          (click)="seleccionados.clear()">
+
+          Deseleccionar
+
+        </button>
+
+        <button
+          class="primary-button"
+          (click)="eliminarSeleccionados()">
+
+          <svg lucideTrash2></svg>
+          Eliminar
+
+        </button>
+
+      </div>
+
+    </div>
+
+  }
+
+
+  <!-- CONTENEDOR DE PRODUCTOS -->
+
+  <div class="catalog-container">
+
+    @if (productosFiltrados.length === 0) {
+
+      <!-- ESTADO VACÍO -->
+
+      <div class="empty-state">
+
+        <div class="empty-icon">
+          <svg lucideBox></svg>
+        </div>
+
+        @if (productos().length === 0) {
+
+          <h2>No hay productos registrados</h2>
+
+          <p>Agrega tu primer producto para comenzar.</p>
+
+          <button
+            class="primary-button"
+            (click)="abrirNuevoProducto()">
+
+            <svg lucidePlus></svg>
+            Nuevo producto
+
+          </button>
+
+        } @else {
+
+          <h2>No se encontraron productos</h2>
+
+          <p>Intenta cambiar los filtros de búsqueda.</p>
+
+          <button
+            class="secondary-button"
+            (click)="
+              busqueda = '';
+              categoriaSeleccionada = '';
+              estadoSeleccionado = '';
+              cambiarFiltros()
+            ">
+
+            Limpiar filtros
+
+          </button>
+
+        }
+
+      </div>
+
+    } @else if (vista === 'lista') {
+
+      <!-- TABLA DE PRODUCTOS -->
+
+      <div class="table-scroll">
+
+        <table class="products-table">
+
+          <thead>
+
+            <tr>
+
+              <th class="checkbox-column">
+
+                <input
+                  type="checkbox"
+                  aria-label="Seleccionar toda la página"
+                  [checked]="todosSeleccionados"
+                  (change)="seleccionarTodos()">
+
+              </th>
+
+              <th>Producto</th>
+              <th>Categoría</th>
+              <th>Stock</th>
+              <th>Stock mínimo</th>
+              <th>Precio</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @for (producto of productosPaginados; track producto.id) {
+
+              <tr [class.selected]="seleccionados.has(producto.id)">
+
+                <td class="checkbox-column">
+
+                  <input
+                    type="checkbox"
+                    [attr.aria-label]="'Seleccionar ' + producto.nombre"
+                    [checked]="seleccionados.has(producto.id)"
+                    (change)="seleccionarProducto(producto.id)">
+
+                </td>
+
+                <td>
+
+                  <div class="product-information">
+
+                    <div class="product-icon">
+
+                      @switch (producto.categoria) {
+
+                        @case ('Cómputo') {
+                          <svg lucideMonitor></svg>
+                        }
+
+                        @case ('Audio') {
+                          <svg lucideHeadphones></svg>
+                        }
+
+                        @case ('Accesorios') {
+                          <svg lucideMouse></svg>
+                        }
+
+                        @default {
+                          <svg lucideBox></svg>
+                        }
+
+                      }
+
+                    </div>
+
+                    <div class="product-name">
+
+                      <strong>{{ producto.nombre }}</strong>
+
+                      <span>{{ producto.sku }}</span>
+
+                    </div>
+
+                  </div>
+
+                </td>
+
+                <td>{{ producto.categoria }}</td>
+
+                <td class="numeric">{{ producto.stock }}</td>
+
+                <td class="numeric">{{ producto.stockMinimo }}</td>
+
+                <td class="numeric">
+
+                  {{ producto.precio |
+                    currency:'MXN':'symbol-narrow':'1.2-2' }}
+
+                </td>
+
+                <td>
+
+                  <span
+                    class="status"
+                    [class.low]="obtenerEstado(producto) === 'Bajo'"
+                    [class.inactive]="obtenerEstado(producto) === 'Inactivo'">
+
+                    {{ obtenerEstado(producto) }}
+
+                  </span>
+
+                </td>
+
+                <td>
+
+                  <div class="table-actions">
+
+                    <button
+                      class="icon-button"
+                      title="Editar producto"
+                      (click)="editarProducto(producto)">
+
+                      <svg lucidePencil></svg>
+
+                    </button>
+
+                    <button
+                      class="icon-button delete-button"
+                      title="Eliminar producto"
+                      (click)="eliminarProducto(producto)">
+
+                      <svg lucideTrash2></svg>
+
+                    </button>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    } @else {
+
+      <!-- VISTA DE CUADRÍCULA -->
+
+      <div class="products-grid">
+
+        @for (producto of productosPaginados; track producto.id) {
+
+          <article
+            class="product-card"
+            [class.selected]="seleccionados.has(producto.id)">
+
+            <div class="card-top">
+
+              <div class="product-icon">
+
+                @switch (producto.categoria) {
+
+                  @case ('Cómputo') {
+                    <svg lucideMonitor></svg>
+                  }
+
+                  @case ('Audio') {
+                    <svg lucideHeadphones></svg>
+                  }
+
+                  @case ('Accesorios') {
+                    <svg lucideMouse></svg>
+                  }
+
+                  @default {
+                    <svg lucideBox></svg>
+                  }
+
+                }
+
+              </div>
+
+              <input
+                type="checkbox"
+                [attr.aria-label]="'Seleccionar ' + producto.nombre"
+                [checked]="seleccionados.has(producto.id)"
+                (change)="seleccionarProducto(producto.id)">
+
+            </div>
+
+            <div class="card-name">
+
+              <h3>{{ producto.nombre }}</h3>
+
+              <span>{{ producto.sku }} · {{ producto.categoria }}</span>
+
+            </div>
+
+            <div class="card-price">
+
+              {{ producto.precio |
+                currency:'MXN':'symbol-narrow':'1.2-2' }}
+
+            </div>
+
+            <div class="card-stock">
+
+              <div>
+                <span>Stock actual</span>
+                <strong>{{ producto.stock }}</strong>
+              </div>
+
+              <div>
+                <span>Stock mínimo</span>
+                <strong>{{ producto.stockMinimo }}</strong>
+              </div>
+
+            </div>
+
+            <div class="card-footer">
+
+              <span
+                class="status"
+                [class.low]="obtenerEstado(producto) === 'Bajo'"
+                [class.inactive]="obtenerEstado(producto) === 'Inactivo'">
+
+                {{ obtenerEstado(producto) }}
+
+              </span>
+
+              <div class="table-actions">
+
+                <button
+                  class="icon-button"
+                  title="Editar producto"
+                  (click)="editarProducto(producto)">
+
+                  <svg lucidePencil></svg>
+
+                </button>
+
+                <button
+                  class="icon-button delete-button"
+                  title="Eliminar producto"
+                  (click)="eliminarProducto(producto)">
+
+                  <svg lucideTrash2></svg>
+
+                </button>
+
+              </div>
+
+            </div>
+
+          </article>
+
+        }
+
+      </div>
+
+    }
+
+
+    <!-- PAGINACIÓN -->
+
+    <footer class="pagination">
+
+      <span>
+
+        Mostrando {{ primerProducto }}–{{ ultimoProducto }}
+        de {{ productosFiltrados.length }} productos
+
+      </span>
+
+      <div class="pagination-buttons">
+
+        <button
+          title="Página anterior"
+          [disabled]="paginaActual === 1"
+          (click)="cambiarPagina(paginaActual - 1)">
+
+          <svg lucideChevronLeft></svg>
+
+        </button>
+
+        @for (pagina of paginas; track pagina) {
+
+          <button
+            [class.active]="pagina === paginaActual"
+            (click)="cambiarPagina(pagina)">
+
+            {{ pagina }}
+
+          </button>
+
+        }
+
+        <button
+          title="Página siguiente"
+          [disabled]="paginaActual === totalPaginas"
+          (click)="cambiarPagina(paginaActual + 1)">
+
+          <svg lucideChevronRight></svg>
+
+        </button>
+
+      </div>
+
+    </footer>
+
+  </div>
+
+</section>
+
+
+<!-- MODAL NUEVO PRODUCTO / EDITAR -->
+
+@if (modalAbierto) {
+
+  <div class="modal-overlay" (click)="cerrarModal()">
+
+    <section
+      class="product-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+      (click)="$event.stopPropagation()">
+
+      <header class="modal-header">
+
+        <div class="modal-heading">
+
+          <div class="modal-icon">
+            <svg lucideBox></svg>
+          </div>
+
+          <div>
+
+            <h2 id="modal-title">
+
+              {{ productoEditando
+                ? 'Editar producto'
+                : 'Nuevo producto' }}
+
+            </h2>
+
+            <p>
+
+              {{ productoEditando
+                ? 'Modifica la información del producto'
+                : 'Agrega un nuevo producto al catálogo' }}
+
+            </p>
+
+          </div>
+
+        </div>
+
+        <button
+          class="icon-button close-button"
+          title="Cerrar"
+          (click)="cerrarModal()">
+
+          <svg lucideX></svg>
+
+        </button>
+
+      </header>
+
+
+      <form
+        #productoForm="ngForm"
+        (ngSubmit)="guardarProducto()">
+
+        <div class="modal-body">
+
+          <div class="form-grid">
+
+            <!-- NOMBRE -->
+
+            <label class="form-field">
+
+              <span>Nombre del producto *</span>
+
+              <div class="input-wrapper">
+
+                <svg lucideBox></svg>
+
+                <input
+                  type="text"
+                  name="nombre"
+                  placeholder="Ej. Monitor 24”"
+                  maxlength="120"
+                  [(ngModel)]="formulario.nombre"
+                  required>
+
+              </div>
+
+            </label>
+
+
+            <!-- SKU -->
+
+            <label class="form-field">
+
+              <span>Código / SKU *</span>
+
+              <div class="input-wrapper">
+
+                <svg lucideTag></svg>
+
+                <input
+                  type="text"
+                  name="sku"
+                  placeholder="Ej. PRD-001"
+                  maxlength="60"
+                  [(ngModel)]="formulario.sku"
+                  required>
+
+              </div>
+
+            </label>
+
+
+            <!-- CATEGORÍA -->
+
+            <label class="form-field">
+
+              <span>Categoría *</span>
+
+              <div class="input-wrapper">
+
+                <svg lucideLayers></svg>
+
+                <select
+                  name="categoria"
+                  [(ngModel)]="formulario.categoria"
+                  required>
+
+                  <option value="" disabled>
+                    Seleccionar categoría
+                  </option>
+
+                  @for (categoria of categorias; track categoria) {
+
+                    <option [value]="categoria">
+                      {{ categoria }}
+                    </option>
+
+                  }
+
+                </select>
+
+              </div>
+
+            </label>
+
+
+            <!-- PRECIO -->
+
+            <label class="form-field">
+
+              <span>Precio *</span>
+
+              <div class="input-wrapper">
+
+                <svg lucideDollarSign></svg>
+
+                <input
+                  type="number"
+                  name="precio"
+                  min="0"
+                  step="0.01"
+                  [(ngModel)]="formulario.precio"
+                  required>
+
+              </div>
+
+            </label>
+
+
+            <!-- STOCK -->
+
+            <label class="form-field">
+
+              <span>
+
+                {{ productoEditando
+                  ? 'Stock actual'
+                  : 'Stock inicial' }} *
+
+              </span>
+
+              <div class="input-wrapper">
+
+                <svg lucideBox></svg>
+
+                <input
+                  type="number"
+                  name="stock"
+                  min="0"
+                  step="1"
+                  [(ngModel)]="formulario.stock"
+                  required>
+
+              </div>
+
+            </label>
+
+
+            <!-- STOCK MÍNIMO -->
+
+            <label class="form-field">
+
+              <span>Stock mínimo *</span>
+
+              <div class="input-wrapper">
+
+                <svg lucideBell></svg>
+
+                <input
+                  type="number"
+                  name="stockMinimo"
+                  min="0"
+                  step="1"
+                  [(ngModel)]="formulario.stockMinimo"
+                  required>
+
+              </div>
+
+            </label>
+
+
+            <!-- UBICACIÓN -->
+
+            <label class="form-field">
+
+              <span>Ubicación</span>
+
+              <div class="input-wrapper">
+
+                <svg lucideMapPin></svg>
+
+                <select
+                  name="ubicacion"
+                  [(ngModel)]="formulario.ubicacion">
+
+                  <option value="">
+                    Seleccionar ubicación
+                  </option>
+
+                  @for (ubicacion of ubicaciones; track ubicacion) {
+
+                    <option [value]="ubicacion">
+                      {{ ubicacion }}
+                    </option>
+
+                  }
+
+                </select>
+
+              </div>
+
+            </label>
+
+
+            <!-- ESTADO -->
+
+            <div class="form-field">
+
+              <span>Estado</span>
+
+              <div class="state-switch">
+
+                <button
+                  type="button"
+                  [disabled]="stockBajoFormulario"
+                  [class.active]="estadoFormulario === 'Disponible'"
+                  (click)="formulario.activo = true">
+
+                  Disponible
+
+                </button>
+
+                <button
+                  type="button"
+                  [disabled]="!stockBajoFormulario"
+                  [class.active]="estadoFormulario === 'Bajo'"
+                  (click)="formulario.activo = true">
+
+                  Bajo
+
+                </button>
+
+                <button
+                  type="button"
+                  [class.active]="estadoFormulario === 'Inactivo'"
+                  (click)="formulario.activo = false">
+
+                  Inactivo
+
+                </button>
+
+              </div>
+
+            </div>
+
+
+            <!-- DESCRIPCIÓN -->
+
+            <label class="form-field full-width">
+
+              <span>Descripción (opcional)</span>
+
+              <div class="textarea-wrapper">
+
+                <svg lucideFileText></svg>
+
+                <textarea
+                  name="descripcion"
+                  placeholder="Describe el producto..."
+                  maxlength="2000"
+                  rows="3"
+                  [(ngModel)]="formulario.descripcion"></textarea>
+
+              </div>
+
+            </label>
+
+          </div>
+
+
+          @if (error) {
+
+            <div class="error-message" role="alert">
+              {{ error }}
+            </div>
+
+          }
+
+        </div>
+
+
+        <!-- BOTONES DEL MODAL -->
+
+        <footer class="modal-footer">
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="cerrarModal()">
+
+            Cancelar
+
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="productoForm.invalid">
+
+            <svg lucideCheck></svg>
+
+            {{ productoEditando
+              ? 'Guardar cambios'
+              : 'Crear producto' }}
+
+          </button>
+
+        </footer>
+
+      </form>
+
+    </section>
+
+  </div>
+
+}
+
+
+<!-- MODAL DE ELIMINACIÓN -->
+
+@if (modalEliminar) {
+
+  <div
+    class="modal-overlay"
+    (click)="cancelarEliminacion()">
+
+    <section
+      class="delete-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-title"
+      (click)="$event.stopPropagation()">
+
+      <div class="delete-modal-icon">
+        <svg lucideTrash2></svg>
+      </div>
+
+      <h2 id="delete-title">Eliminar productos</h2>
+
+      <p>
+
+        ¿Deseas eliminar {{ idsEliminar.length }}
+        producto(s) del catálogo?
+
+        Esta acción no se puede deshacer.
+
+      </p>
+
+      <div class="delete-modal-actions">
+
+        <button
+          class="secondary-button"
+          (click)="cancelarEliminacion()">
+
+          Cancelar
+
+        </button>
+
+        <button
+          class="primary-button"
+          (click)="confirmarEliminacion()">
+
+          <svg lucideTrash2></svg>
+          Eliminar
+
+        </button>
+
+      </div>
+
+    </section>
+
+  </div>
+
+}

@@ -1,0 +1,184 @@
+<ng-template #icono let-nombre>
+  @switch (iconoProducto(nombre)) {
+    @case ('monitor') { <svg lucideMonitor></svg> }
+    @case ('keyboard') { <svg lucideKeyboard></svg> }
+    @case ('mouse') { <svg lucideMouse></svg> }
+    @case ('headphones') { <svg lucideHeadphones></svg> }
+    @case ('laptop') { <svg lucideLaptop></svg> }
+    @default { <svg lucideBox></svg> }
+  }
+</ng-template>
+<ng-template #tipoIcono let-tipo>
+  @switch (tipo) {
+    @case ('entrada') { <svg lucideArrowRight></svg> }
+    @case ('salida') { <svg lucideArrowLeft></svg> }
+    @default { <svg lucideArrowLeftRight></svg> }
+  }
+</ng-template>
+
+<section class="dashboard-page">
+  <header class="page-header">
+    <div class="page-title"><h1>Inicio</h1><p>Resumen general del inventario</p></div>
+    <div class="header-actions">
+      <div class="search-root dashboard-popover-root">
+        <div class="search-input">
+          <svg lucideSearch></svg>
+          <input #buscador type="search" placeholder="Buscar producto..." aria-label="Buscar producto"
+            [value]="busqueda()" (input)="cambiarBusqueda(buscador.value)" (focus)="abrirBuscador()"
+            [attr.aria-expanded]="buscadorAbierto() && !!busqueda().trim()" aria-controls="resultados-busqueda">
+          @if (busqueda()) {
+            <button class="icon-button clear-search" type="button" title="Limpiar búsqueda" aria-label="Limpiar búsqueda" (click)="limpiarBusqueda()"><svg lucideX></svg></button>
+          }
+        </div>
+        @if (buscadorAbierto() && busqueda().trim()) {
+          <div class="popover search-popover" id="resultados-busqueda">
+            <div class="popover-heading"><strong>Resultados</strong><small>{{ coincidencias().length }} producto(s)</small></div>
+            @for (producto of coincidencias().slice(0, 6); track producto.id) {
+              <button type="button" class="result-item" (click)="abrirDetalle(producto, detalleDialog)">
+                <span class="product-icon"><ng-container *ngTemplateOutlet="icono; context: { $implicit: producto.nombre }"></ng-container></span>
+                <span class="result-name"><strong>{{ producto.nombre }}</strong><small>{{ producto.sku }} · {{ producto.categoria }}</small></span>
+                <span class="result-stock">{{ producto.stock }} u.</span>
+              </button>
+            } @empty { <p class="popover-empty">No se encontraron productos.</p> }
+            @if (coincidencias().length > 6) { <p class="popover-hint">Mostrando 6 resultados. Refina la búsqueda o abre el catálogo.</p> }
+            <a class="popover-link" routerLink="/productos">Ir a Productos <svg lucideArrowRight></svg></a>
+          </div>
+        }
+      </div>
+      <div class="notification-root dashboard-popover-root">
+        <button class="notification-button" type="button" title="Notificaciones" [attr.aria-label]="'Notificaciones: ' + totalBajos() + ' productos con stock bajo'"
+          [attr.aria-expanded]="notificacionesAbiertas()" aria-controls="notificaciones-panel" (click)="alternarNotificaciones()">
+          <svg lucideBell></svg>
+          @if (totalBajos() > 0) { <span class="notification-count">{{ totalBajos() > 99 ? '99+' : totalBajos() }}</span> }
+        </button>
+        @if (notificacionesAbiertas()) {
+          <div class="popover notification-popover" id="notificaciones-panel">
+            <div class="popover-heading"><strong>Alertas de inventario</strong><small>{{ totalBajos() }}</small></div>
+            @for (producto of productosBajos().slice(0, 6); track producto.id) {
+              <button type="button" class="result-item" (click)="abrirDetalle(producto, detalleDialog)">
+                <span class="product-icon"><svg lucideTriangleAlert></svg></span>
+                <span class="result-name"><strong>{{ producto.nombre }}</strong><small>{{ producto.stock === 0 ? 'Sin existencias' : 'Stock bajo' }} · Mínimo: {{ producto.stockMinimo }}</small></span>
+                <span class="result-stock">{{ producto.stock }} u.</span>
+              </button>
+            } @empty { <div class="popover-empty"><svg lucideCheck></svg> No hay alertas de stock.</div> }
+            <a class="popover-link" routerLink="/inventario">Ir a Inventario <svg lucideArrowRight></svg></a>
+          </div>
+        }
+      </div>
+    </div>
+  </header>
+
+  @if (errorCarga) { <div class="error-message" role="alert">{{ errorCarga }} Las estadísticas podrían estar incompletas.</div> }
+
+  <div class="statistics-grid">
+    <a class="statistic-card" routerLink="/productos" style="--delay: 0ms">
+      <svg lucideBox></svg><strong [appContador]="totalProductos()"></strong><span>Productos</span>
+    </a>
+    <a class="statistic-card" routerLink="/inventario" style="--delay: 35ms">
+      <svg lucideLayers></svg><strong [appContador]="unidadesTotales()"></strong><span>Unidades en stock</span>
+    </a>
+    <button type="button" class="statistic-card" style="--delay: 70ms" (click)="irABajos(tablaBajos)">
+      <svg lucideTriangleAlert></svg><strong [appContador]="totalBajos()"></strong><span>Stock bajo</span>
+    </button>
+    <a class="statistic-card" routerLink="/movimientos" style="--delay: 105ms">
+      <svg lucideArrowLeftRight></svg><strong [appContador]="movimientosHoy()"></strong><span>Movimientos (hoy)</span>
+    </a>
+  </div>
+
+  <div class="summary-grid">
+    <article class="panel stock-panel">
+      <header class="panel-header"><h2>Stock por categoría</h2></header>
+      <div class="donut-layout">
+        <div class="donut-visual">
+          <svg class="donut-chart" viewBox="0 0 240 240" role="img" [attr.aria-label]="'Distribución de ' + unidadesTotales() + ' unidades por categoría'">
+            <circle cx="120" cy="120" r="96" fill="none" stroke="#eaeaea" stroke-width="39"></circle>
+            <g transform="rotate(-90 120 120)" fill="none" stroke-width="39">
+              @for (segmento of segmentos(); track $index) {
+                <circle class="donut-segment" cx="120" cy="120" r="96" pathLength="100"
+                  [attr.stroke]="segmento.color" [attr.stroke-dasharray]="segmento.dash" [attr.stroke-dashoffset]="-segmento.offset"
+                  [style.--segment]="segmento.dash" [style.--segment-duration]="segmento.duracion" [style.--segment-delay]="segmento.retraso">
+                  <title>{{ segmento.nombre }}: {{ segmento.unidades }} unidades ({{ segmento.porcentaje | number:'1.0-1' }}%)</title>
+                </circle>
+              }
+            </g>
+          </svg>
+          <div class="donut-center"><strong [appContador]="unidadesTotales()"></strong><span>Unidades</span></div>
+        </div>
+        <div class="donut-legend">
+          @for (segmento of segmentos(); track $index; let i = $index) {
+            <div class="legend-item" [style.--delay]="(i * 45) + 'ms'" [attr.title]="segmento.nombre + ': ' + segmento.unidades + ' unidades'">
+              <i [style.background]="segmento.color"></i><span>{{ segmento.nombre }}</span><strong>{{ segmento.porcentaje | number:'1.0-1' }}%</strong>
+            </div>
+          } @empty { <p class="empty-legend">No hay unidades en stock para mostrar.</p> }
+        </div>
+      </div>
+    </article>
+
+    <article class="panel recent-panel">
+      <header class="panel-header"><h2>Movimientos recientes</h2><a class="text-link" routerLink="/movimientos">Ver todo <svg lucideArrowRight></svg></a></header>
+      <div class="recent-list">
+        @for (movimiento of recientes(); track movimiento.id; let i = $index) {
+          <div class="recent-row" [style.--delay]="(i * 45) + 'ms'">
+            <span class="movement-icon"><ng-container *ngTemplateOutlet="tipoIcono; context: { $implicit: movimiento.tipo }"></ng-container></span>
+            <div class="movement-info"><strong>{{ nombreTipo(movimiento.tipo) }}</strong><span [attr.title]="movimiento.productoNombre">{{ movimiento.productoNombre }}</span></div>
+            <div class="movement-meta"><strong>{{ signo(movimiento.cantidad) }}</strong><time [attr.datetime]="movimiento.fecha">{{ fechaMovimiento(movimiento) }}</time></div>
+          </div>
+        } @empty {
+          <div class="empty-state"><span class="empty-icon"><svg lucideArrowLeftRight></svg></span><strong>No hay movimientos recientes</strong><p>Las entradas, salidas y ajustes aparecerán aquí.</p><a class="text-link" routerLink="/movimientos">Ir a Movimientos <svg lucideArrowRight></svg></a></div>
+        }
+      </div>
+    </article>
+  </div>
+
+  <article class="panel low-stock-panel" #tablaBajos>
+    <header class="panel-header">
+      <h2>Productos con stock bajo</h2>
+      @if (totalBajos() > 3) {
+        <button type="button" class="text-link" [attr.aria-expanded]="mostrarTodos()" (click)="alternarTodos()">{{ mostrarTodos() ? 'Ver menos' : 'Ver todos' }} <svg lucideArrowRight></svg></button>
+      } @else { <a class="text-link" routerLink="/inventario">Ver todos <svg lucideArrowRight></svg></a> }
+    </header>
+    @if (bajosVisibles().length) {
+      <div class="table-scroll">
+        <table class="low-table">
+          <thead><tr><th>Producto</th><th>Categoría</th><th>Stock actual</th><th>Stock mínimo</th><th>Estado</th></tr></thead>
+          <tbody>
+            @for (producto of bajosVisibles(); track producto.id; let i = $index) {
+              <tr [style.--delay]="(i < 8 ? i * 30 : 0) + 'ms'">
+                <td><button class="product-link" type="button" (click)="abrirDetalle(producto, detalleDialog)"><ng-container *ngTemplateOutlet="icono; context: { $implicit: producto.nombre }"></ng-container><strong>{{ producto.nombre }}</strong></button></td>
+                <td>{{ producto.categoria }}</td><td class="numeric">{{ producto.stock | number:'1.0-0' }}</td><td class="numeric">{{ producto.stockMinimo | number:'1.0-0' }}</td>
+                <td><span class="status" [class.empty]="producto.stock === 0">{{ estado(producto) }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (mostrarTodos() && totalBajos() > 3) { <footer class="table-footer"><span>{{ totalBajos() }} productos necesitan reposición</span><a class="text-link" routerLink="/inventario">Ir a Inventario <svg lucideArrowRight></svg></a></footer> }
+    } @else {
+      <div class="empty-state compact"><span class="empty-icon"><svg lucideCheck></svg></span><strong>{{ totalProductos() ? 'No hay productos con stock bajo' : 'Todavía no hay productos registrados' }}</strong><p>{{ totalProductos() ? 'Tus productos activos tienen existencias suficientes.' : 'Agrega productos al catálogo para comenzar.' }}</p></div>
+    }
+  </article>
+</section>
+
+<!-- Detalle de solo lectura, disponible desde la búsqueda y las alertas. -->
+<dialog #detalleDialog class="detail-dialog" aria-labelledby="detalle-titulo" (click)="cerrarFondo($event, detalleDialog)" (close)="limpiarDetalle()">
+  @if (detalle(); as producto) {
+    <section class="detail-content">
+      <header class="detail-header">
+        <span class="detail-icon"><ng-container *ngTemplateOutlet="icono; context: { $implicit: producto.nombre }"></ng-container></span>
+        <div><h2 id="detalle-titulo">{{ producto.nombre }}</h2><p>{{ producto.sku }} · {{ producto.categoria }}</p></div>
+        <button class="icon-button" type="button" aria-label="Cerrar detalles" autofocus (click)="cerrarDetalle(detalleDialog)"><svg lucideX></svg></button>
+      </header>
+      <div class="detail-body">
+        <div class="detail-stat-grid">
+          <div><span>Stock actual</span><strong [appContador]="producto.stock"></strong></div>
+          <div><span>Stock mínimo</span><strong [appContador]="producto.stockMinimo"></strong></div>
+          <div><span>Precio unitario</span><strong>{{ producto.precio | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong></div>
+        </div>
+        <div class="detail-line"><svg lucideMapPin></svg><span>Ubicación</span><strong>{{ producto.ubicacion || 'Sin ubicación' }}</strong></div>
+        <div class="detail-line"><svg lucideTag></svg><span>Estado</span><strong>{{ estado(producto) }}</strong></div>
+        @if (producto.descripcion) { <p class="detail-description">{{ producto.descripcion }}</p> }
+      </div>
+      <footer class="detail-footer"><button type="button" class="secondary-button" (click)="cerrarDetalle(detalleDialog)">Cerrar</button><a class="primary-button" routerLink="/productos" (click)="cerrarDetalle(detalleDialog)">Ir a Productos <svg lucideArrowRight></svg></a></footer>
+    </section>
+  }
+</dialog>

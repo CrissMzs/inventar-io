@@ -1,0 +1,104 @@
+/* You can add global styles to this file, and also import other style files */
+:root {
+  --background: #ffffff;
+  --surface: #f6f6f6;
+  --surface-hover: #eeeeee;
+
+  --text: #171717;
+  --text-secondary: #666666;
+
+  --border: #e3e3e3;
+  --primary: #242424;
+  --sidebar: #191919;
+
+  --radius: 12px;
+  --transition: 180ms ease;
+
+  font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+  color: var(--text);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background: var(--background);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+button,
+input,
+select,
+textarea,
+a {
+  outline-offset: 3px;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+button,
+a,
+label {
+  user-select: none;
+}
+
+input[type="checkbox"] {
+  accent-color: #242424;
+  width: 17px;
+  height: 17px;
+  cursor: pointer;
+}
+
+::selection {
+  background: #d9d9d9;
+  color: #111111;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cccccc;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}

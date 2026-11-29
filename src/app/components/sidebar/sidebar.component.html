@@ -1,0 +1,45 @@
+<aside class="sidebar" [class.collapsed]="collapsed">
+  <header class="sidebar-header">
+    @if (!collapsed) { <div class="brand"><svg lucideBox></svg><span>Inventar-IO</span></div> }
+    <button class="toggle-button" (click)="toggleSidebar()" [attr.aria-label]="collapsed ? 'Expandir menú' : 'Contraer menú'">
+      @if (collapsed) { <svg lucideChevronsRight></svg> } @else { <svg lucideChevronsLeft></svg> }
+    </button>
+  </header>
+  <nav class="sidebar-menu">
+    @for (item of menu; track item.route) {
+      <a class="menu-item" [routerLink]="item.route" routerLinkActive="active" ariaCurrentWhenActive="page" [attr.title]="item.name" [attr.aria-label]="item.name">
+        @switch (item.icon) {
+          @case ('home') { <svg lucideHouse></svg> }
+          @case ('box') { <svg lucideBox></svg> }
+          @case ('layers') { <svg lucideLayers></svg> }
+          @case ('movements') { <svg lucideArrowLeftRight></svg> }
+          @case ('reports') { <svg lucideChartColumn></svg> }
+          @case ('settings') { <svg lucideSettings></svg> }
+        }
+        @if (!collapsed) { <span>{{ item.name }}</span> }
+      </a>
+    }
+  </nav>
+  <footer class="sidebar-footer">
+    <button class="profile-button" (click)="abrirUsuarios()" [attr.title]="'Cambiar usuario: ' + usuario().nombre" aria-label="Cambiar usuario" [attr.aria-expanded]="selectorAbierto()">
+      <div class="avatar"><svg lucideUserRound></svg></div>
+      @if (!collapsed) { <div class="user-information"><strong>{{ usuario().nombre }}</strong><span>{{ usuario().rol }}</span></div><svg class="profile-arrow" lucideChevronDown></svg> }
+    </button>
+  </footer>
+</aside>
+@if (selectorAbierto()) {
+  <div class="user-overlay" (click)="cerrarUsuarios()">
+    <section class="user-selector" role="dialog" aria-modal="true" aria-labelledby="profile-title" (click)="$event.stopPropagation()">
+      <header><div class="selector-icon"><svg lucideUsers></svg></div><div><h2 id="profile-title">Cambiar usuario</h2><p>Selecciona un perfil activo</p></div><button class="close-button" title="Cerrar" (click)="cerrarUsuarios()"><svg lucideX></svg></button></header>
+      <div class="user-list">
+        @for (u of usuariosActivos(); track u.id; let i = $index) {
+          <button class="user-option" [class.current]="u.id === usuario().id" [style.--delay]="i*35 + 'ms'" (click)="cambiarUsuario(u.id)">
+            <div class="option-avatar"><svg lucideUserRound></svg></div><div class="option-text"><strong>{{ u.nombre }}</strong><span>{{ u.rol }}</span></div>@if (u.id === usuario().id) { <svg lucideCheck></svg> }
+          </button>
+        }
+      </div>
+      @if (error) { <p class="error" role="alert">{{ error }}</p> }
+      <footer><a routerLink="/configuracion" (click)="cerrarUsuarios()"><svg lucideSettings></svg> Abrir configuración</a></footer>
+    </section>
+  </div>
+}
