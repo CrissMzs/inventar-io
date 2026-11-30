@@ -1,11 +1,12 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, signal, inject } from '@angular/core';
 import { Producto } from '../models/producto';
 import { Movimiento, TipoMovimiento, FormularioMovimiento, EstadoAlmacenamiento } from '../models/movimiento';
 import { ConfiguracionLocal, UsuarioLocal, RolUsuario, CategoriaLocal, UbicacionLocal } from '../models/configuracion';
 
 import { generarDemo } from '../models/demo';
+import { RedService } from './red.service';
 
-type Estado = EstadoAlmacenamiento & { configuracion: ConfiguracionLocal; demoCargada?: boolean };
+type Estado = EstadoAlmacenamiento & { configuracion: ConfiguracionLocal; demoCargada?: boolean; redRecibos?: { id: string; huella: string; resultado: unknown }[] };
 const clave = 'inventar-io.estado.v1';
 const normalizar = (v: string) => v.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const roles: RolUsuario[] = ['Administrador', 'Cajero', 'Almacén'];
@@ -31,7 +32,8 @@ export class ProductosService {
   readonly ubicaciones = computed(() => this.configuracion().ubicaciones);
   readonly usuarioActual = computed(() => this.usuarios().find(u => u.id === this.configuracion().usuarioActualId && u.activo) ?? this.usuarios().find(u => u.activo)!);
   errorCarga = '';
-  constructor() { this.cargar(); }
+  private readonly red = inject(RedService);
+  constructor() { this.cargar(); this.red.conectar(datos => this.procesarRed(datos)); }
   private cargar(): void {
     try {
       const raw = localStorage.getItem(clave);
@@ -63,7 +65,7 @@ export class ProductosService {
   }
   obtenerTodos(): Producto[] { return [...this.productos()]; }
   obtenerPorId(id: string): Producto | undefined { return this.productos().find(p => p.id === id); }
-  existeSku(sku: string, excluirId?: string): boolean { return this.productos().some(p => p.sku.trim().toLowerCase() === sku.trim().toLowerCase() && p.id !== excluirId); }
+  existeSku(sku: string, excluirId?: string): boolean { return this.productos().some(p => (p.sku.trim().toLowerCase() === sku.trim().toLowerCase() || this.codigoBarras(p).toLowerCase() === sku.trim().toLowerCase()) && p.id !== excluirId); }
   private validarStock(stock: number): void { if (!Number.isSafeInteger(stock) || stock < 0) throw new Error('El stock debe ser un entero mayor o igual a cero.'); }
   private validarCatalogos(p: Producto, anterior?: Producto): void {
     if (!this.categorias().some(c => c.nombre === p.categoria)) throw new Error('Selecciona una categoría existente.');
@@ -88,7 +90,7 @@ export class ProductosService {
     this.validarStock(producto.stock); this.validarCatalogos(producto, anterior);
     const movimientos = [...this.movimientos()];
     if (anterior.stock !== producto.stock) movimientos.unshift(this.construirMovimiento(producto, 'ajuste', anterior.stock, producto.stock, 'EDICION-PRODUCTO', 'Modificación de existencias desde el catálogo.'));
-    this.guardar({ ...this.estado(), productos: this.productos().map(p => p.id === producto.id ? producto : p), movimientos });
+    this.guardar({ ...this.estado(), productos: this.productos().map(p => p.id === producto.id ? { ...p, ...producto } : p), movimientos });
   }
   eliminar(id: string): void { this.eliminarVarios([id]); }
   eliminarVarios(ids: string[]): void {
@@ -113,6 +115,93 @@ export class ProductosService {
     const m = this.construirMovimiento(p, datos.tipo, p.stock, resultado, datos.referencia, datos.nota);
     this.guardar({ ...this.estado(), productos: this.productos().map(x => x.id === p.id ? { ...x, stock: resultado, fechaActualizacion: m.fecha } : x), movimientos: [m, ...this.movimientos()] });
     return m;
+  }
+  // La red utiliza la misma transacción y el mismo almacenamiento que la app.
+  private codigoBarras(p: Producto): string { const c=(p as Producto & {codigoBarras?: string}).codigoBarras; return typeof c === 'string' ? c : ''; }
+  private buscarCodigo(codigo: string): Producto | undefined {
+    const clave = codigo.trim().toLowerCase();
+    const lista = this.productos().filter(p => p.sku.trim().toLowerCase() === clave || this.codigoBarras(p).toLowerCase() === clave);
+    if (lista.length > 1) throw new Error('Código ambiguo. Corrige los códigos desde el escritorio.');
+    return lista[0];
+  }
+  procesarRed(entrada: unknown): unknown {
+    if (this.errorCarga) throw new Error(this.errorCarga);
+    if (!entrada || typeof entrada !== 'object' || Array.isArray(entrada)) throw new Error('Solicitud inválida.');
+    const d = entrada as Record<string,unknown>;
+    const texto = (v:unknown, max:number, requerido=true): string => {
+      if (typeof v !== 'string') { if (!requerido && v === undefined) return ''; throw new Error('Campo de texto inválido.'); }
+      const t=v.trim(); if ((requerido && !t) || t.length>max || /[\u0000-\u001f\u007f]/.test(t)) throw new Error('Campo de texto inválido.'); return t;
+    };
+    const numero = (v:unknown, entero:boolean, min:number, max:number): number => {
+      if (typeof v !== 'number' || !Number.isFinite(v) || (entero && !Number.isSafeInteger(v)) || v<min || v>max) throw new Error('Cantidad o precio inválido.'); return v;
+    };
+    const visible = (p:Producto) => ({id:p.id,nombre:p.nombre,sku:p.sku,codigoBarras:this.codigoBarras(p),stock:p.stock,activo:p.activo,categoria:p.categoria,ubicacion:p.ubicacion});
+    // Consulta de solo lectura, también disponible para productos inactivos o agotados.
+    if (d['accion'] === 'consultar') {
+      const p=this.buscarCodigo(texto(d['codigo'],128));
+      if (!p) return {producto:null,movimientos:[],totalMovimientos:0};
+      const historial=this.movimientos().filter(m=>m.productoId===p.id)
+        .sort((a,b)=>Date.parse(b.fecha)-Date.parse(a.fecha));
+      return {producto:{...visible(p),precio:p.precio,stockMinimo:p.stockMinimo,
+        descripcion:p.descripcion,fechaCreacion:p.fechaCreacion,fechaActualizacion:p.fechaActualizacion},
+        totalMovimientos:historial.length,
+        movimientos:historial.slice(0,10).map(m=>({tipo:m.tipo,cantidad:m.cantidad,
+          stockAnterior:m.stockAnterior,stockResultante:m.stockResultante,fecha:m.fecha,
+          usuario:m.usuario,referencia:m.referencia}))};
+    }
+    if (d['accion'] === 'buscar') {
+      const p=this.buscarCodigo(texto(d['codigo'],128));
+      return {producto:p?visible(p):null,categorias:this.categorias().map(c=>c.nombre),ubicaciones:this.ubicaciones().filter(u=>u.activo).map(u=>u.nombre)};
+    }
+    if (d['accion'] !== 'guardar') throw new Error('Acción inválida.');
+    const operacionId=texto(d['operacionId'],64);
+    if (!/^[a-f0-9]{32}$/i.test(operacionId)) throw new Error('Identificador de operación inválido.');
+    const huella=JSON.stringify(d);
+    const recibos=this.estado().redRecibos ?? [];
+    const previo=recibos.find(r=>r.id===operacionId);
+    if (previo) { if (previo.huella!==huella) throw new Error('La operación ya fue utilizada con otros datos.'); return previo.resultado; }
+    const codigo=texto(d['codigo'],128);
+    const tipo=d['tipo']; if (tipo!=='entrada' && tipo!=='salida') throw new Error('Tipo de movimiento inválido.');
+    const cantidad=numero(d['cantidad'],true,1,1000000000);
+    const modo=d['modo'];
+    let producto=this.buscarCodigo(codigo);
+    const fecha=new Date().toISOString();
+    let anterior=0;
+    let vincular=false;
+    let nuevo=false;
+    if (modo==='existente') {
+      if (!producto || producto.id!==d['productoId']) throw new Error('El producto cambió. Escanea nuevamente.');
+    } else if (modo==='vincular') {
+      if (tipo!=='entrada' || producto) throw new Error('El código ya existe o no se puede vincular. Escanea nuevamente.');
+      const sku=texto(d['sku'],128);
+      producto=this.productos().find(p=>p.sku.toLowerCase()===sku.toLowerCase());
+      if (!producto) throw new Error('No existe un producto con ese SKU.');
+      if (this.codigoBarras(producto)) throw new Error('El producto ya tiene otro código de barras asociado.');
+      vincular=true;
+    } else if (modo==='nuevo') {
+      if (tipo!=='entrada' || producto) throw new Error('El código ya existe o no se puede crear. Escanea nuevamente.');
+      const sku=texto(d['sku'],128).toUpperCase();
+      if (this.existeSku(sku)) throw new Error('El SKU ya está ocupado. Usa Vincular a producto existente.');
+      const p: Producto & {codigoBarras:string} = {
+        id:crypto.randomUUID(),nombre:texto(d['nombre'],150),sku,codigoBarras:codigo,
+        categoria:texto(d['categoria'],100),ubicacion:texto(d['ubicacion'],100,false),
+        precio:Math.round(numero(d['precio'],false,0,1000000000)*100)/100,
+        stock:0,stockMinimo:numero(d['stockMinimo'],true,0,1000000000),activo:true,
+        descripcion:texto(d['descripcion'],500,false),fechaCreacion:fecha,fechaActualizacion:fecha
+      };
+      this.validarCatalogos(p); producto=p; nuevo=true;
+    } else throw new Error('Modo inválido.');
+    if (!producto || !producto.activo) throw new Error('El producto no existe o está inactivo.');
+    anterior=producto.stock;
+    const stock=tipo==='entrada'?anterior+cantidad:anterior-cantidad;
+    if (stock<0) throw new Error('No hay existencias suficientes. Stock actual: '+anterior);
+    this.validarStock(stock);
+    const actualizado={...producto,...(vincular?{codigoBarras:codigo}:{}),stock,fechaActualizacion:fecha};
+    const movimiento=this.construirMovimiento(actualizado,tipo,anterior,stock,'RED-'+operacionId.slice(0,12),'Movimiento registrado desde el lector móvil.');
+    const resultado={nombre:actualizado.nombre,stock,movimientoId:movimiento.id,nuevo};
+    // Se confirma el recibo en el mismo guardado que el movimiento, para evitar duplicados al reintentar.
+    this.guardar({...this.estado(),productos:nuevo?[...this.productos(),actualizado]:this.productos().map(p=>p.id===actualizado.id?actualizado:p),movimientos:[movimiento,...this.movimientos()],redRecibos:[...recibos,{id:operacionId,huella,resultado}]});
+    return resultado;
   }
   readonly demoCargada = computed(() => this.estado().demoCargada === true);
   cargarDemo(): { productos: number; movimientos: number } {

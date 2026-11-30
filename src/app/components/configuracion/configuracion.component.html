@@ -10,6 +10,7 @@
             @case ('usuarios') { <svg lucideUsers></svg> }
             @case ('categorias') { <svg lucideBox></svg> }
             @case ('ubicaciones') { <svg lucideMapPin></svg> }
+            @case ('red') { <svg lucideMonitor></svg> }
             @case ('acerca') { <svg lucideInfo></svg> }
           }
           <span>{{ item.nombre }}</span>
@@ -25,7 +26,8 @@
               @case ('usuarios') { <svg lucideUsers></svg> }
               @case ('categorias') { <svg lucideBox></svg> }
               @case ('ubicaciones') { <svg lucideMapPin></svg> }
-              @case ('acerca') { <svg lucideInfo></svg> }
+              @case ('red') { <svg lucideMonitor></svg> }
+            @case ('acerca') { <svg lucideInfo></svg> }
             }
             <div><h2>{{ seccion.nombre }}</h2><p>{{ seccion.descripcion }}</p></div>
           </header>
@@ -67,6 +69,34 @@
                   <button type="button" class="primary-button" [disabled]="demoCargada()" (click)="confirmarDemo = true">
                     {{ demoCargada() ? 'Demo cargada' : 'Cargar demo' }}
                   </button>
+                </div>
+              </article>
+            }
+            @case ('red') {
+              <article class="about-card">
+                <div class="modal-body">
+                  <h3>Servidor local</h3>
+                  <p>Conecta el celular a la misma red privada o punto de acceso de esta computadora.</p>
+                  @if (!red.disponible) { <div class="demo-note">Disponible únicamente al ejecutar la aplicación Tauri.</div> }
+                  <label class="field"><span>Interfaz / dirección IPv4</span>
+                    <select [ngModel]="red.ip()" (ngModelChange)="red.ip.set($event)" [disabled]="!!red.conexion() || red.ocupado()">
+                      @for (i of red.interfaces(); track i.ip) { <option [value]="i.ip">{{ i.ip }} — {{ i.nombre }}</option> }
+                    </select>
+                  </label>
+                  <label class="field"><span>Puerto</span><input type="number" min="1024" max="65535" [ngModel]="red.puerto()" (ngModelChange)="red.puerto.set($event)" [disabled]="!!red.conexion() || red.ocupado()"></label>
+                  <div class="row-actions">
+                    <button type="button" class="secondary-button" (click)="red.refrescar()" [disabled]="!red.disponible || red.ocupado()">Actualizar interfaces</button>
+                    @if (red.conexion()) { <button type="button" class="primary-button" (click)="red.detener()" [disabled]="red.ocupado()">Detener servidor</button> }
+                    @else { <button type="button" class="primary-button" (click)="red.iniciar()" [disabled]="!red.disponible || red.ocupado() || !red.ip()">Iniciar servidor</button> }
+                  </div>
+                  @if (red.conexion(); as c) {
+                    <div class="success-message" role="status">Servidor activo · {{ c.ip }}:{{ c.puerto }}</div>
+                    <label class="field"><span>Dirección completa para el celular</span><input readonly [value]="c.url" (focus)="$any($event.target).select()"></label>
+                    <button type="button" class="secondary-button" (click)="red.copiar()">Copiar dirección</button>
+                    <label class="field"><span>Clave de acceso (si abres solo la IP y el puerto)</span><input readonly [value]="c.clave" (focus)="$any($event.target).select()"></label>
+                  }
+                  @if (red.error()) { <div class="error-message" role="alert">{{ red.error() }}</div> }
+                  <p class="hint">La red se iniciará automáticamente al abrir Inventar-IO si queda habilitada y la IP está disponible. La clave cambia al reiniciar el servidor. Usa únicamente una red privada de confianza: HTTP no cifra la comunicación. No abras este puerto a Internet.</p>
                 </div>
               </article>
             }

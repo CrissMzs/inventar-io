@@ -5,11 +5,12 @@ import { LucideSettings, LucideUsers, LucideBox, LucideMapPin, LucideInfo, Lucid
 import { isTauri } from '@tauri-apps/api/core';
 import { getVersion } from '@tauri-apps/api/app';
 import { openUrl } from '@tauri-apps/plugin-opener';
+import { RedService } from '../../services/red.service';
 import { ProductosService } from '../../services/productos.service';
 import { RolUsuario, UsuarioLocal, CategoriaLocal, UbicacionLocal } from '../../models/configuracion';
 import { ContadorDirective } from '../../directives/contador.directive';
 
-type Pestana = 'general' | 'usuarios' | 'categorias' | 'ubicaciones' | 'acerca';
+type Pestana = 'general' | 'usuarios' | 'categorias' | 'ubicaciones' | 'acerca' | 'red';
 type Catalogo = 'usuarios' | 'categorias' | 'ubicaciones';
 type Registro = UsuarioLocal | CategoriaLocal | UbicacionLocal;
 type Fila = { id: string; nombre: string; detalle: string; activo: boolean; total: number; actual: boolean; registro: Registro };
@@ -22,12 +23,14 @@ const normalizar = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g,
 export class ConfiguracionComponent implements OnInit {
   private readonly servicio = inject(ProductosService);
   private readonly cd = inject(ChangeDetectorRef);
+  readonly red = inject(RedService);
   readonly pestana = signal<Pestana>('general');
   readonly menu: { id: Pestana; nombre: string; descripcion: string }[] = [
     { id: 'general', nombre: 'General', descripcion: 'Ajustes principales del sistema' },
     { id: 'usuarios', nombre: 'Usuarios y roles', descripcion: 'Gestiona los usuarios del sistema' },
     { id: 'categorias', nombre: 'Categorías', descripcion: 'Organiza tus productos por categorías' },
     { id: 'ubicaciones', nombre: 'Ubicaciones', descripcion: 'Gestiona almacenes, sucursales y áreas de almacenamiento' },
+    { id: 'red', nombre: 'Red', descripcion: 'Lector de códigos de barras desde el celular' },
     { id: 'acerca', nombre: 'Acerca de', descripcion: 'Información del sistema y la aplicación' }
   ];
   readonly vista = computed(() => this.menu.find(m => m.id === this.pestana())!);
@@ -53,7 +56,7 @@ export class ConfiguracionComponent implements OnInit {
   readonly paginaActual = computed(() => Math.min(this.pagina(), this.totalPaginas()));
   readonly visibles = computed(() => this.filas().slice((this.paginaActual() - 1) * this.porPagina, this.paginaActual() * this.porPagina));
   readonly paginas = computed(() => { const inicio = Math.max(1, Math.min(this.paginaActual() - 2, this.totalPaginas() - 4)); return Array.from({ length: Math.min(5, this.totalPaginas() - inicio + 1) }, (_, i) => inicio + i); });
-  cambiarPestana(id: Pestana): void { if (this.pestana() === id) return; this.pestana.set(id); this.busqueda.set(''); this.pagina.set(1); this.error = this.servicio.errorCarga; this.mensaje = ''; }
+  cambiarPestana(id: Pestana): void { if (this.pestana() === id) return; this.pestana.set(id); if (id === 'red') void this.red.refrescar(); this.busqueda.set(''); this.pagina.set(1); this.error = this.servicio.errorCarga; this.mensaje = ''; }
   buscar(v: string): void { this.busqueda.set(v); this.pagina.set(1); }
   cambiarPagina(p: number): void { if (p >= 1 && p <= this.totalPaginas()) this.pagina.set(p); }
   get catalogo(): Catalogo { return this.pestana() as Catalogo; }
