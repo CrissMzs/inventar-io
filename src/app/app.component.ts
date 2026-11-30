@@ -32,6 +32,9 @@ export class AppComponent {
   readonly desplegado=signal(false);
   readonly id=signal('');
   clave=''; error=''; ocupado=false;
+  claveRed=''; readonly mensajesRed=['Conectando con Inventar-IO…','Verificando la red local…','Preparando el inicio de sesión…'];
+  async conectarRed():Promise<void>{const clave=this.claveRed;this.claveRed='';this.error='';await this.servicio.conectarWeb(clave);}
+  cambiarRed():void{this.id.set('');this.clave='';this.error='';this.servicio.cambiarClaveWeb();}
   private readonly combo=viewChild<ElementRef<HTMLElement>>('combo');
   private readonly buscador=viewChild<ElementRef<HTMLInputElement>>('buscador');
   private readonly botonCombo=viewChild<ElementRef<HTMLButtonElement>>('botonCombo');

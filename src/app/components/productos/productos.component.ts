@@ -1,3 +1,4 @@
+import { idSeguro } from '../../models/id-seguro';
 import { Component, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -425,7 +426,7 @@ export class ProductosComponent {
       precio: Math.round(datos.precio * 100) / 100,
 
       id: this.productoEditando?.id ??
-        crypto.randomUUID(),
+        idSeguro(),
 
       fechaCreacion:
         this.productoEditando?.fechaCreacion ?? fecha,

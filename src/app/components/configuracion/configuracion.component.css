@@ -15,3 +15,13 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .qr-panel{display:grid;justify-items:center;gap:12px;margin:18px 0;padding:16px;border:1px solid var(--io-221-1000, #ddd);border-radius:12px}.qr-panel svg{width:min(220px,100%);height:auto;background:var(--io-255-1000, white)}.qr-panel p{font-size:12px;text-align:center;margin:0}.backup-list{margin-top:18px}.backup-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--io-221-1000, #ddd)}.backup-row small{display:block;color:var(--io-102-1000-fg, #666);margin-top:4px}.backup-row:last-child{border:0}
+
+/* Iconografía de conexiones: usa la misma paleta que las tarjetas existentes. */
+.conexion-row .conexion-identidad{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.conexion-icono{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border:1px solid var(--io-227-1000,#e3e3e3);border-radius:12px;background:var(--io-250-1000,#fafafa);color:inherit}
+.conexion-icono svg{width:27px;height:27px;display:block}
+.conexion-datos{min-width:0;flex:1;overflow-wrap:anywhere}
+.conexion-row .conexion-tipo{font-weight:600}
+.conexion-row .conexion-agente{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conexion-row>button{flex-shrink:0}
+@container (max-width:570px){.conexion-row{flex-wrap:wrap}.conexion-row .conexion-identidad{flex-basis:100%}.conexion-row>button{margin-left:auto}}

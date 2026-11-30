@@ -13,7 +13,7 @@ type R<T> = Result<T, String>;
 fn err(e: impl std::fmt::Display) -> String { e.to_string() }
 #[derive(Default)] pub struct DatosState(Mutex<Option<Disco>>);
 struct Disco { dir: PathBuf, _lock: File, aviso: Option<String>, sesiones: HashMap<String, Sesion>, intentos: HashMap<String, (u32, Instant)> }
-#[derive(Clone)] struct Sesion { usuario: String, hash: String, movil: bool, ultima: Instant }
+#[derive(Clone)] struct Sesion { usuario: String, hash: String, movil: bool, remota: bool, ultima: Instant }
 #[derive(Serialize)] pub struct Identidad { id: String, nombre: String, rol: String }
 #[derive(Serialize)] pub struct Acceso { token: String, usuario: Identidad }
 #[derive(Serialize, Clone)] pub struct Copia { id: String, fecha: u64, bytes: u64 }
@@ -101,7 +101,7 @@ pub fn autorizar_red(state:&DatosState,token:Option<&str>,automatico:Option<(&st
     if let Some((ip,puerto))=automatico {let v=leer(&d.archivo())?;let red=&v["preferencias"]["red"];if red["activo"]==true&&red["ip"].as_str()==Some(ip)&&red["puerto"].as_u64()==Some(u64::from(puerto)){return Ok(());}return Err("La red guardada no coincide.".into());}
     d.admin(token.unwrap_or(""))
 })}
-#[tauri::command] pub fn datos_login(state:State<'_,DatosState>,id:String,clave:String,movil:bool)->R<Acceso>{con_disco(state.inner(),|d|{
+#[tauri::command] pub fn datos_login(state:State<'_,DatosState>,id:String,clave:String,movil:bool,escritorio_red:Option<bool>)->R<Acceso>{con_disco(state.inner(),|d|{
     if clave.len()>128 || id.len()>100{return Err("Credenciales inválidas".into());}
     let v=leer(&d.archivo())?;let u=usuario(&v,&id).map_err(|_|"Usuario o contraseña incorrectos")?;
     if let Some((n,t))=d.intentos.get(&id){if *n>=5 && t.elapsed()<Duration::from_secs(60){return Err("Demasiados intentos. Espera un minuto.".into());}}
@@ -109,9 +109,10 @@ pub fn autorizar_red(state:&DatosState,token:Option<&str>,automatico:Option<(&st
     let valido=PasswordHash::new(h).ok().is_some_and(|p|Argon2::default().verify_password(clave.as_bytes(),&p).is_ok());
     if !valido{let e=d.intentos.entry(id).or_insert((0,Instant::now()));if e.1.elapsed()>=Duration::from_secs(60){e.0=0;}e.0+=1;e.1=Instant::now();return Err("Usuario o contraseña incorrectos. Si no tienes contraseña, pide al administrador que la configure.".into());}
     d.intentos.remove(&id);d.sesiones.retain(|_,s|s.ultima.elapsed()<Duration::from_secs(12*3600));
-    if !movil {d.sesiones.retain(|_,s|s.movil);}
+    let escritorio_red=escritorio_red.unwrap_or(false);
+    if !movil && !escritorio_red {d.sesiones.retain(|_,s|s.remota); }
     let token=uuid::Uuid::new_v4().simple().to_string();let usuario=identidad(u)?;
-    d.sesiones.insert(token.clone(),Sesion{usuario:id,hash:h.into(),movil,ultima:Instant::now()});Ok(Acceso{token,usuario})
+    d.sesiones.insert(token.clone(),Sesion{usuario:id,hash:h.into(),movil:movil&&!escritorio_red,remota:movil||escritorio_red,ultima:Instant::now()});Ok(Acceso{token,usuario})
 })}
 #[tauri::command] pub fn datos_sesion(state:State<'_,DatosState>,token:String)->R<Identidad>{con_disco(state.inner(),|d|d.autorizar(&token).map(|(u,_)|u))}
 #[tauri::command] pub fn datos_logout(state:State<'_,DatosState>,token:String)->R<()>{con_disco(state.inner(),|d|{d.sesiones.remove(&token);Ok(())})}

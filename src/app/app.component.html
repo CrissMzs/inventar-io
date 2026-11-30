@@ -1,6 +1,8 @@
 <div class="app-layout" [attr.inert]="servicio.sesion() ? null : ''" [attr.aria-hidden]="servicio.sesion() ? null : 'true'">
   <app-sidebar></app-sidebar>
   <main class="app-content" [attr.aria-busy]="!contenidoActivo() && !errorNavegacion() ? 'true' : null">
+    @if(servicio.enNavegador && servicio.sesion() && servicio.webError()){<div class="io-web-aviso" role="alert">{{servicio.webError()}} · Reconectando…</div>}
+    @if(servicio.enNavegador && servicio.sesion() && servicio.webAviso()){<div class="io-web-aviso io-web-resultado" role="status"><span>{{servicio.webAviso()}}</span><button type="button" class="io-reintentar" (click)="servicio.webAviso.set('')">Cerrar</button></div>}
     <router-outlet (activate)="contenidoActivo.set(true)" (deactivate)="contenidoActivo.set(false)" (attach)="contenidoActivo.set(true)" (detach)="contenidoActivo.set(false)"></router-outlet>
     @if(!contenidoActivo()) {
       <div class="io-carga-pantalla">
@@ -19,6 +21,16 @@
         <p>Inicia sesión para continuar</p>
       </header>
       @if(servicio.errorCarga || errorNavegacion()){<div class="login-body"><div class="login-error" role="alert">{{servicio.errorCarga || errorNavegacion()}}</div>@if(!servicio.errorCarga && errorNavegacion()){<button type="button" class="io-reintentar" (click)="reintentarNavegacion()">Volver al Dashboard</button>}</div>}
+      @else if(servicio.enNavegador && servicio.webCargando()) {
+        <div class="login-body"><app-carga [mensajes]="mensajesRed"></app-carga></div>
+      }
+      @else if(servicio.enNavegador && servicio.webNecesitaClave()) {
+        <form (ngSubmit)="conectarRed()"><div class="login-body">
+          <p>Introduce la clave de acceso que aparece en Configuración → Red en la computadora anfitriona.</p>
+          <div class="login-field"><label for="clave-red">Clave de red</label><div class="password-field"><svg lucideLock></svg><input id="clave-red" name="claveRed" [(ngModel)]="claveRed" autocomplete="off" placeholder="Clave de acceso" required maxlength="64"></div></div>
+          @if(servicio.webError()){<div class="login-error" role="alert">{{servicio.webError()}}</div>}
+        </div><footer class="login-footer"><button class="primary-button" type="submit" [disabled]="!claveRed.trim()">Conectar</button><small>Inventar-IO · Red local</small></footer></form>
+      }
       @else {
         <form (ngSubmit)="entrar()">
           <div class="login-body">
@@ -42,9 +54,9 @@
               </div>
             </div>
             <div class="login-field"><label for="clave-login">Contraseña</label><div class="password-field"><svg lucideLock></svg><input #campoClave id="clave-login" name="clave" [(ngModel)]="clave" type="password" autocomplete="current-password" placeholder="Introduce tu contraseña" required maxlength="128" [disabled]="ocupado"></div></div>
-            @if(error){<div role="alert" class="login-error">{{error}}</div>}
+            @if(error || servicio.webError()){<div role="alert" class="login-error">{{error || servicio.webError()}}</div>}
           </div>
-          <footer class="login-footer"><button type="submit" class="primary-button" [disabled]="ocupado||!seleccionado()||!clave">{{ocupado?'Verificando…':'Iniciar sesión'}}</button><small>Inventar-IO · Acceso protegido</small></footer>
+          <footer class="login-footer"><button type="submit" class="primary-button" [disabled]="ocupado||!seleccionado()||!clave">{{ocupado?'Verificando…':'Iniciar sesión'}}</button><small>Inventar-IO · Acceso protegido</small>@if(servicio.enNavegador){<button type="button" class="io-reintentar" (click)="cambiarRed()" [disabled]="ocupado">Cambiar clave de red</button>}</footer>
         </form>
       }
     </section>

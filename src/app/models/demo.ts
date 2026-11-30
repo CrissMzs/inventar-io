@@ -1,3 +1,4 @@
+import { idSeguro } from './id-seguro';
 import type { Producto } from './producto';
 import type { Movimiento, TipoMovimiento } from './movimiento';
 import type { ConfiguracionLocal } from './configuracion';
@@ -45,7 +46,7 @@ export function generarDemo(productosExistentes: Producto[], configuracion: Conf
   function categoria(nombre: string): string {
     const existente = categorias.find(c => normalizar(c.nombre) === normalizar(nombre));
     if (existente) return existente.nombre;
-    categorias.push({ id: crypto.randomUUID(), nombre });
+    categorias.push({ id: idSeguro(), nombre });
     return nombre;
   }
   // Preferir almacenes activos existentes. Crear los que falten sin reactivar ni modificar otros.
@@ -55,13 +56,13 @@ export function generarDemo(productosExistentes: Producto[], configuracion: Conf
     let nombre = base;
     let sufijo = 2;
     while (ubicaciones.some(u => normalizar(u.nombre) === normalizar(nombre))) nombre = `${base} ${sufijo++}`;
-    const ubicacion = { id: crypto.randomUUID(), nombre, descripcion: 'Ubicación de demostración', activo: true };
+    const ubicacion = { id: idSeguro(), nombre, descripcion: 'Ubicación de demostración', activo: true };
     ubicaciones.push(ubicacion); almacenes.push(ubicacion);
   }
   function registrar(p: Producto, tipo: TipoMovimiento, resultado: number, fechaMs: number, nota: string) {
     if (resultado === p.stock) return;
     const fecha = new Date(fechaMs).toISOString();
-    movimientos.push({ id: crypto.randomUUID(), productoId: p.id, productoNombre: p.nombre, sku: p.sku,
+    movimientos.push({ id: idSeguro(), productoId: p.id, productoNombre: p.nombre, sku: p.sku,
       tipo, cantidad: resultado - p.stock, stockAnterior: p.stock, stockResultante: resultado,
       ubicacion: p.ubicacion, referencia: `DEMO-${tipo === 'entrada' ? 'ENT' : tipo === 'salida' ? 'SAL' : 'AJU'}-${String(movimientos.length + 1).padStart(3, '0')}`,
       nota: `DEMO: ${nota}`, usuario: 'Demo', fecha });
@@ -73,7 +74,7 @@ export function generarDemo(productosExistentes: Producto[], configuracion: Conf
     do { sku = `DEMO-${String(siguienteSku++).padStart(3, '0')}`; } while (skus.has(normalizar(sku)));
     skus.add(normalizar(sku));
     const fecha = new Date(inicio).toISOString();
-    const p: Producto = { id: crypto.randomUUID(), nombre, sku, categoria: categoria(grupo), precio, stock: 0,
+    const p: Producto = { id: idSeguro(), nombre, sku, categoria: categoria(grupo), precio, stock: 0,
       stockMinimo: entero(4, 10), ubicacion: almacenes[productos.length % almacenes.length].nombre, activo: true,
       descripcion: 'Producto de demostración. Precio simulado en MXN.', fechaCreacion: fecha, fechaActualizacion: fecha };
     productos.push(p);

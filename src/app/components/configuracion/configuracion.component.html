@@ -90,24 +90,24 @@
               <article class="about-card">
                 <div class="modal-body">
                   <h3>Servidor local</h3>
-                  <p>Conecta el celular a la misma red privada o punto de acceso de esta computadora.</p>
-                  @if (!red.disponible) { <div class="demo-note">Disponible únicamente al ejecutar la aplicación Tauri.</div> }
+                  <p>Conecta el celular o la PC cliente a la misma red privada o punto de acceso de la computadora anfitriona.</p>
+                  @if (!red.disponible) { <div class="demo-note">La IP, el puerto y el inicio o detención del servidor se administran desde la computadora anfitriona. Puedes consultar y copiar el enlace de conexión.</div> }
                   <label class="field"><span>Interfaz / dirección IPv4</span>
-                    <select [ngModel]="red.ip()" (ngModelChange)="red.ip.set($event)" [disabled]="!!red.conexion() || red.ocupado()">
+                    <select [ngModel]="red.ip()" (ngModelChange)="red.ip.set($event)" [disabled]="!red.disponible || !!red.conexion() || red.ocupado()">
                       @for (i of red.interfaces(); track i.ip) { <option [value]="i.ip">{{ i.ip }} — {{ i.nombre }}</option> }
                     </select>
                   </label>
-                  <label class="field"><span>Puerto</span><input type="number" min="1024" max="65535" [ngModel]="red.puerto()" (ngModelChange)="red.puerto.set($event)" [disabled]="!!red.conexion() || red.ocupado()"></label>
+                  <label class="field"><span>Puerto</span><input type="number" min="1024" max="65535" [ngModel]="red.puerto()" (ngModelChange)="red.puerto.set($event)" [disabled]="!red.disponible || !!red.conexion() || red.ocupado()"></label>
                   <div class="row-actions">
                     <button type="button" class="secondary-button" (click)="red.refrescar()" [disabled]="!red.disponible || red.ocupado()">Actualizar interfaces</button>
-                    @if (red.conexion()) { <button type="button" class="primary-button" (click)="red.detener()" [disabled]="red.ocupado()">Detener servidor</button> }
+                    @if (red.conexion()) { <button type="button" class="primary-button" (click)="red.detener()" [disabled]="!red.disponible || red.ocupado()">Detener servidor</button> }
                     @else { <button type="button" class="primary-button" (click)="red.iniciar()" [disabled]="!red.disponible || red.ocupado() || !red.ip()">Iniciar servidor</button> }
                   </div>
                   @if (red.conexion(); as c) {
                     <div class="success-message" role="status">Servidor activo · {{ c.ip }}:{{ c.puerto }}</div>
-                    <label class="field"><span>Dirección completa para el celular</span><input readonly [value]="c.url" (focus)="$any($event.target).select()"></label>
+                    <label class="field"><span>Dirección completa de conexión</span><input readonly [value]="c.url" (focus)="$any($event.target).select()"></label>
                     <button type="button" class="secondary-button" (click)="red.copiar()">Copiar dirección</button>
-                    @if(qr(); as q) { <div class="qr-panel"><svg [attr.viewBox]="'0 0 '+q.size+' '+q.size" role="img" aria-label="QR de conexión al lector móvil" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path [attr.d]="q.d" fill="black"/></svg><p>Escanea para abrir la página directamente. El QR contiene el enlace completo con la clave de acceso; no lo compartas fuera de tu red.</p></div> }
+                    @if(qr(); as q) { <div class="qr-panel"><svg [attr.viewBox]="'0 0 '+q.size+' '+q.size" role="img" aria-label="QR de conexión a Inventar-IO" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path [attr.d]="q.d" fill="black"/></svg><p>Escanea para abrir la página directamente. El QR contiene el enlace completo con la clave de acceso; no lo compartas fuera de tu red.</p></div> }
                     <label class="field"><span>Clave de acceso (si abres solo la IP y el puerto)</span><input readonly [value]="c.clave" (focus)="$any($event.target).select()"></label>
                   }
                   @if (red.error()) { <div class="error-message" role="alert">{{ red.error() }}</div> }
@@ -115,13 +115,54 @@
                 </div>
               </article>
             }
-            @case ('conexiones') { <article class="settings-card"><h3>Dispositivos y sesiones móviles</h3><p>Una sesión activa envía señales de actividad. Desconectar revoca su acceso.</p>@if(!red.conexion()){<p>Servidor detenido.</p>}@else{@for(c of conexiones();track c.token){<div class="backup-row"><div><strong>{{c.usuario.nombre}} · {{c.usuario.rol}}</strong><small>{{c.ip}} · {{c.agente}}</small><small>{{relojConexiones()-c.ultima<15000?'En línea':'Sin actividad reciente'}} · Última actividad: {{fecha(c.ultima)}}</small></div><button class="secondary-button" (click)="desconectar(c.token)">Desconectar</button></div>}@empty{<p>No hay sesiones móviles.</p>}}</article> }
+            @case ('conexiones') {
+              <article class="settings-card">
+                <h3>Dispositivos y sesiones conectadas</h3>
+                <p>Una sesión activa envía señales de actividad. Desconectar revoca su acceso.</p>
+                @if (!red.conexion()) { <p>Servidor detenido.</p> }
+                @else {
+                  @for (c of conexiones(); track c.token) {
+                    @let dispositivo = identificarDispositivo(c.agente, c.cliente);
+                    <div class="backup-row conexion-row">
+                      <div class="conexion-identidad">
+                        <span class="conexion-icono" [attr.title]="dispositivo.nombre" aria-hidden="true">
+                          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                            @switch (dispositivo.icono) {
+                              @case ('windows') { <path fill="currentColor" stroke="none" d="M3 6.6 14.3 5v10.2H3zm13.1-1.9L29 3v12.2H16.1zM3 17h11.3v10L3 25.4zm13.1 0H29v12l-12.9-1.8z"/> }
+                              @case ('mac') { <rect x="5" y="5" width="22" height="17" rx="2"/><path d="M3 26h26l-2-4H5z"/><path fill="currentColor" stroke="none" d="M17 9c-.1 1-.7 1.7-1.5 2 .1-1 .8-1.7 1.5-2zm-1.3 3c1.1-.8 2.5-.6 3.2.4-1.2.8-1.2 2.5.2 3.1-.7 1.5-1.3 2.2-2.1 2.2-.6 0-.8-.4-1.5-.4s-1 .4-1.6.4c-.9 0-2.2-1.9-2.2-3.6 0-1.8 1.5-2.9 2.9-2.4.4.1.7.3 1.1.3z"/> }
+                              @case ('linux') { <path d="M11 12c-1-6 1-9 5-9s6 3 5 9c2 3 4 6 4 11 0 4-4 6-9 6s-9-2-9-6c0-5 2-8 4-11z"/><path d="M11 22c0-5 2-8 5-8s5 3 5 8-2 6-5 6-5-1-5-6z"/><circle cx="14" cy="9" r=".9" fill="currentColor" stroke="none"/><circle cx="18" cy="9" r=".9" fill="currentColor" stroke="none"/><path d="m13 12 3-1 3 1-3 2zM7 24l-3 3 6 1m15-4 3 3-6 1"/> }
+                              @case ('iphone') { <rect x="8" y="2.5" width="16" height="27" rx="4"/><path d="M13 6h6" stroke-width="2.5"/><path d="M13 26h6"/> }
+                              @case ('ipad') { <rect x="4.5" y="2.5" width="23" height="27" rx="3"/><circle cx="16" cy="5.6" r=".65" fill="currentColor" stroke="none"/><path d="M12 26h8"/> }
+                              @case ('samsung') { <rect x="8" y="2.5" width="16" height="27" rx="2.5"/><circle cx="16" cy="6" r=".7" fill="currentColor" stroke="none"/><circle cx="11.8" cy="10" r="1.5"/><circle cx="11.8" cy="14.5" r="1.5"/><circle cx="11.8" cy="19" r="1.5"/><path d="M13 26h6"/> }
+                              @case ('flip') { <rect x="8" y="2.5" width="16" height="27" rx="3"/><path d="M8 16h16M10 14h12M13 26h6"/><circle cx="16" cy="6" r=".7" fill="currentColor" stroke="none"/> }
+                              @case ('fold') { <rect x="2.5" y="4" width="27" height="24" rx="2.5"/><path d="M16 4v24M14 4v24M18 4v24M6 25h5m10 0h5"/><circle cx="25" cy="8" r=".7" fill="currentColor" stroke="none"/> }
+                              @case ('android') { <path d="m10 9-3-4m15 4 3-4M4 17a12 12 0 0 1 24 0zM6 20h20v5a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><circle cx="11" cy="13" r="1" fill="currentColor" stroke="none"/><circle cx="21" cy="13" r="1" fill="currentColor" stroke="none"/> }
+                              @case ('tablet') { <rect x="3" y="5" width="26" height="22" rx="3"/><path d="M12 24h8"/><circle cx="16" cy="8" r=".7" fill="currentColor" stroke="none"/> }
+                              @case ('chromeos') { <circle cx="16" cy="16" r="12.5"/><circle cx="16" cy="16" r="5"/><path d="M16 11h11.5M11.7 18.5 6 8.5M20.3 18.5l-5.8 10"/> }
+                              @case ('movil') { <rect x="8" y="2.5" width="16" height="27" rx="3"/><path d="M13 26h6"/> }
+                              @default { <rect x="3" y="4" width="26" height="19" rx="2"/><path d="M16 23v5m-6 0h12"/> }
+                            }
+                          </svg>
+                        </span>
+                        <div class="conexion-datos">
+                          <strong>{{ c.usuario.nombre }} · {{ c.usuario.rol }}</strong>
+                          <small class="conexion-tipo">{{ dispositivo.nombre }} · {{ c.cliente==='escritorio'?'PC · Web':'Lector móvil' }} · {{ c.ip }}</small>
+                          <small class="conexion-agente" [attr.title]="c.agente">{{ c.agente }}</small>
+                          <small>{{ relojConexiones()-c.ultima<15000?'En línea':'Sin actividad reciente' }} · Última actividad: {{ fecha(c.ultima) }}</small>
+                        </div>
+                      </div>
+                      <button class="secondary-button" (click)="desconectar(c.token)">Desconectar</button>
+                    </div>
+                  } @empty { <p>No hay sesiones de navegador.</p> }
+                }
+              </article>
+            }
             @default {
               <div class="catalog-toolbar">
                 <div class="search-input"><svg lucideSearch></svg><input [placeholder]="'Buscar ' + singular + '...'" [attr.aria-label]="'Buscar ' + singular" [ngModel]="busqueda()" (ngModelChange)="buscar($event)">@if (busqueda()) { <button class="icon-button" title="Limpiar búsqueda" (click)="buscar('')"><svg lucideX></svg></button> }</div>
                 <button class="primary-button" (click)="abrirFormulario()"><svg lucidePlus></svg>{{ nuevoTexto }}</button>
               </div>
-              @if (seccion.id === 'usuarios') { <div class="demo-note"><svg lucideInfo></svg><span>Los perfiles son locales. Cambia de usuario desde el sidebar; los roles aún no limitan permisos.</span></div> }
+              @if (seccion.id === 'usuarios') { <div class="demo-note"><svg lucideInfo></svg><span>Los permisos se aplican según el rol del usuario autenticado. Puedes cambiar de usuario desde el sidebar.</span></div> }
               <div class="table-card">
                 <div class="table-scroll"><table>
                   <thead><tr>

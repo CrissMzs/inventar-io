@@ -20,6 +20,7 @@
         @if (!collapsed) { <span>{{ item.name }}</span> }
         @if(item.icon==='approvals' && pendientes()>0){<span class="approval-count" [class.compact]="collapsed" [attr.aria-label]="pendientes()+' pendientes'">{{pendientes()>99?'99+':pendientes()}}</span>}
       </a>
+      @if(item.icon==='movements' && enlaceLector){<a class="menu-item" [href]="enlaceLector" target="_blank" rel="noopener noreferrer" title="Abrir lector de códigos en otra pestaña" aria-label="Abrir lector de códigos"><svg lucideSearch></svg>@if(!collapsed){<span>Lector de códigos</span>}</a>}
     }
   </nav>
   <footer class="sidebar-footer">

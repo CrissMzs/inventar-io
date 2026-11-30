@@ -4,6 +4,7 @@ use std::{io::Read, net::{IpAddr, Ipv4Addr, SocketAddrV4}, sync::{Arc, Mutex, at
 use tauri::State;
 use tiny_http::{Header, Method, Request, Response, Server};
 use uuid::Uuid;
+include!(concat!(env!("OUT_DIR"), "/escritorio-assets.rs"));
 
 #[derive(Clone, Serialize)]
 pub struct Interfaz { nombre: String, ip: String }
@@ -95,11 +96,13 @@ pub fn red_responder(state: State<'_, RedState>, id: String, respuesta: Value) -
     Ok(())
 }
 fn enviar(req: Request, status: u16, tipo: &str, cuerpo: Vec<u8>) {
+    let escritorio=req.url().starts_with("/escritorio/");
+    let csp=if escritorio {"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; base-uri 'self'; frame-ancestors 'none'; form-action 'none'"} else {"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
     let mut r = Response::from_data(cuerpo).with_status_code(status);
     for (k,v) in [
         ("Content-Type", tipo), ("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff"),
         ("Referrer-Policy", "no-referrer"), ("X-Frame-Options", "DENY"),
-        ("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"),
+        ("Content-Security-Policy", csp),
     ] { if let Ok(h) = Header::from_bytes(k.as_bytes(), v.as_bytes()) { r = r.with_header(h); } }
     let _ = req.respond(r);
 }
@@ -112,13 +115,20 @@ fn atender(mut req: Request, host: &str, clave: &str, cola: &Cola, detener: &Ato
     let path = req.url().to_owned();
     if req.method() == &Method::Get {
         let archivo: Option<(&str,&[u8])> = match path.as_str() {
-            "/" => Some(("text/html; charset=utf-8",include_bytes!("../red/index.html"))),
+            "/" => Some(("text/html; charset=utf-8",include_bytes!("../red/cliente.html"))),
+            "/movil" => Some(("text/html; charset=utf-8",include_bytes!("../red/index.html"))),
+            "/elegir-cliente.js" => Some(("application/javascript; charset=utf-8",include_bytes!("../red/elegir-cliente.js"))),
             "/app.js" => Some(("application/javascript; charset=utf-8",include_bytes!("../red/app.js"))),
             "/style.css" => Some(("text/css; charset=utf-8",include_bytes!("../red/style.css"))),
             "/zxing.js" => Some(("application/javascript; charset=utf-8",include_bytes!("../red/zxing.js"))),
             _ => None
         };
         if let Some((tipo, bytes)) = archivo { return enviar(req,200,tipo,bytes.to_vec()); }
+        if path=="/escritorio" { let _=req.respond(Response::empty(302).with_header(Header::from_bytes(&b"Location"[..],&b"/escritorio/"[..]).unwrap()));return; }
+        if path.starts_with("/escritorio/") {
+            if let Some((tipo,bytes))=escritorio_asset(&path){return enviar(req,200,tipo,bytes.to_vec());}
+            if path=="/escritorio/" {return enviar(req,503,"text/plain; charset=utf-8",b"La version de escritorio no esta compilada. Ejecuta npm run build y reinicia Tauri.".to_vec());}
+        }
         return error(req,404,"No encontrado.");
     }
     if req.method() != &Method::Post || path != "/api" { return error(req,404,"No encontrado."); }

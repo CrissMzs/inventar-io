@@ -66,7 +66,7 @@ export class RedService {
   }
   async copiar(): Promise<void> {
     const c=this.conexion(); if (!c) return;
-    try { await navigator.clipboard.writeText(c.url); }
+    try { if(navigator.clipboard){await navigator.clipboard.writeText(c.url);return;} const input=document.createElement('textarea');input.value=c.url;input.style.position='fixed';input.style.opacity='0';document.body.appendChild(input);input.select();let copiado=false;try{copiado=document.execCommand('copy');}finally{input.remove();}if(!copiado)throw new Error('No se pudo copiar.'); }
     catch { this.error.set('Selecciona y copia la dirección manualmente.'); }
   }
   private async sondear(): Promise<void> {

@@ -12,6 +12,7 @@ import * as QRCode from 'qrcode';
 import { ProductosService, InfoCopias, Preferencias } from '../../services/productos.service';
 import { RolUsuario, UsuarioLocal, CategoriaLocal, UbicacionLocal } from '../../models/configuracion';
 import { ContadorDirective } from '../../directives/contador.directive';
+import { identificarDispositivo } from '../../models/dispositivo-conexion';
 
 type Pestana = 'general' | 'usuarios' | 'categorias' | 'ubicaciones' | 'acerca' | 'red' | 'copias' | 'conexiones';
 type Catalogo = 'usuarios' | 'categorias' | 'ubicaciones';
@@ -27,9 +28,11 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
   private readonly servicio = inject(ProductosService);
   private readonly cd = inject(ChangeDetectorRef);
   readonly red = inject(RedService);
+  readonly enNavegador=this.servicio.enNavegador;
   readonly pestana = signal<Pestana>('general');
   readonly admin=this.servicio.admin;
   readonly conexiones=this.servicio.conexiones;
+  readonly identificarDispositivo=identificarDispositivo;
   readonly relojConexiones=signal(Date.now());
   private timerConexiones=window.setInterval(()=>this.relojConexiones.set(Date.now()),5000);
   readonly menuBase: { id: Pestana; nombre: string; descripcion: string }[] = [
@@ -37,8 +40,8 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
     { id: 'usuarios', nombre: 'Usuarios y roles', descripcion: 'Gestiona los usuarios del sistema' },
     { id: 'categorias', nombre: 'Categorías', descripcion: 'Organiza tus productos por categorías' },
     { id: 'ubicaciones', nombre: 'Ubicaciones', descripcion: 'Gestiona almacenes, sucursales y áreas de almacenamiento' },
-    { id: 'red', nombre: 'Red', descripcion: 'Lector de códigos de barras desde el celular' },
-    { id:'conexiones',nombre:'Conexiones',descripcion:'Sesiones de los navegadores móviles' },
+    { id: 'red', nombre: 'Red', descripcion: 'Acceso desde celulares y computadoras' },
+    { id:'conexiones',nombre:'Conexiones',descripcion:'Sesiones de los navegadores conectados' },
     { id: 'copias', nombre: 'Copias de seguridad', descripcion: 'Respaldos automáticos y restauración de datos' },
     { id: 'acerca', nombre: 'Acerca de', descripcion: 'Información del sistema y la aplicación' }
   ];
@@ -56,7 +59,7 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
   desconectar(token:string):void {
     if(!this.admin())return;
     const usuario=this.conexiones().find(c=>c.token===token)?.usuario.nombre??'este usuario';
-    this.confirmacion.pedir({titulo:'Desconectar dispositivo',descripcion:`Se cerrará la sesión móvil de ${usuario}. Para volver a acceder deberá iniciar sesión nuevamente.`,aceptar:'Desconectar'},()=>this.servicio.desconectarDispositivo(token));
+    this.confirmacion.pedir({titulo:'Desconectar dispositivo',descripcion:`Se cerrará la sesión de ${usuario}. Para volver a acceder deberá iniciar sesión nuevamente.`,aceptar:'Desconectar'},()=>this.servicio.desconectarDispositivo(token));
   }
   eliminarDemo():void {
     if(!this.admin())return;
@@ -176,7 +179,7 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
     } finally { this.guardando.set(false); }
   }
   version = 'Desarrollo';
-  async ngOnInit(): Promise<void> { if (isTauri()) { try { this.version = 'v' + await getVersion(); } catch { this.version = 'No disponible'; } this.cd.markForCheck(); } }
+  async ngOnInit(): Promise<void> { if (isTauri()) { try { this.version = 'v' + await getVersion(); } catch { this.version = 'No disponible'; } this.cd.markForCheck(); } else if(this.enNavegador){this.version='Versión web';} }
   async abrirDocumentacion(): Promise<void> {
     const url = 'https://github.com/CrissMzs';
     try { if (isTauri()) await openUrl(url); else window.open(url, '_blank', 'noopener,noreferrer'); }

@@ -1,12 +1,13 @@
 import { ConfirmacionService } from '../../services/confirmacion.service';
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { LucideBox, LucideHouse, LucideLayers, LucideArrowLeftRight, LucideChartColumn, LucideSettings, LucideChevronsLeft, LucideChevronsRight, LucideUserRound, LucideChevronDown, LucideClipboardCheck } from '@lucide/angular';
+import { LucideBox, LucideHouse, LucideLayers, LucideArrowLeftRight, LucideChartColumn, LucideSettings, LucideChevronsLeft, LucideChevronsRight, LucideUserRound, LucideChevronDown, LucideClipboardCheck, LucideSearch } from '@lucide/angular';
 import { ProductosService } from '../../services/productos.service';
-@Component({selector:'app-sidebar',standalone:true,imports:[RouterLink,RouterLinkActive,LucideBox,LucideHouse,LucideLayers,LucideArrowLeftRight,LucideChartColumn,LucideSettings,LucideChevronsLeft,LucideChevronsRight,LucideUserRound,LucideChevronDown,LucideClipboardCheck],templateUrl:'./sidebar.component.html',styleUrl:'./sidebar.component.css'})
+@Component({selector:'app-sidebar',standalone:true,imports:[RouterLink,RouterLinkActive,LucideBox,LucideHouse,LucideLayers,LucideArrowLeftRight,LucideChartColumn,LucideSettings,LucideChevronsLeft,LucideChevronsRight,LucideUserRound,LucideChevronDown,LucideClipboardCheck,LucideSearch],templateUrl:'./sidebar.component.html',styleUrl:'./sidebar.component.css'})
 export class SidebarComponent {
   private readonly servicio = inject(ProductosService);
   readonly preferencias=this.servicio.preferencias;
+  get enlaceLector():string{return this.servicio.sesion()?this.servicio.enlaceLectorWeb():'';}
   readonly usuario = this.servicio.usuarioActual;
   get collapsed():boolean { return this.servicio.preferencias().sidebar; }
   error = '';
