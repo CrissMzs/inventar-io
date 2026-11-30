@@ -1,0 +1,22 @@
+<dialog #dialogo class="adjustment-modal" aria-labelledby="conteo-title" (cancel)="cancelar($event)">
+  <header class="modal-header">
+    <div class="modal-heading"><div class="modal-icon"><svg lucideClipboardCheck></svg></div><div><h2 id="conteo-title">Conteo físico</h2><p>Verifica las existencias de una ubicación</p></div></div>
+    <button class="icon-button" type="button" aria-label="Cerrar" (click)="cerrar()" [disabled]="ocupado"><svg lucideX></svg></button>
+  </header>
+  <div class="modal-body">
+    <p class="hint">Registra las cantidades que observaste físicamente, incluyendo cero. El inventario no cambiará hasta que un administrador apruebe el conteo.</p>
+    <label class="form-field"><span>Ubicación</span><div class="input-wrapper"><svg lucideMapPin></svg><select [(ngModel)]="ubicacion" (ngModelChange)="cambiarUbicacion()" [disabled]="ocupado"><option value="">Selecciona una ubicación</option>@for(u of servicio.ubicaciones();track u.id){@if(u.activo){<option [value]="u.nombre">{{u.nombre}}</option>}}</select></div></label>
+    <button class="secondary-button" type="button" (click)="iniciar()" [disabled]="!ubicacion||ocupado||filas.length>0"><svg lucideClipboardCheck></svg>Iniciar conteo</button>
+    @if(filas.length){
+      <label class="form-field"><span>Buscar producto</span><div class="input-wrapper"><svg lucideSearch></svg><input [(ngModel)]="filtro" placeholder="Nombre, SKU o código de barras" [disabled]="ocupado"></div></label>
+      <div class="progress-label"><span>Productos contados</span><strong>{{completadas}} / {{filas.length}}</strong></div>
+      <progress [value]="completadas" [max]="filas.length" aria-label="Progreso del conteo"></progress>
+      <div class="conteo-lista">@for(f of visibles;track f.id){<div class="fila"><div class="product-name"><strong>{{f.nombre}}</strong><span>{{f.sku}} · Registrado: {{f.stock}}</span></div><label class="cantidad"><span>Cantidad física</span><input type="number" min="0" max="1000000000" step="1" [(ngModel)]="f.cantidad" [attr.aria-label]="'Cantidad física de '+f.nombre" [disabled]="ocupado"></label></div>}@empty{<p class="hint">No hay productos que coincidan con la búsqueda.</p>}</div>
+    }
+    @if(error){<div class="error-message" role="alert">{{error}}</div>}
+    @if(mensaje){<div class="stock-warning" role="status"><svg lucideCheck></svg>{{mensaje}}</div>}
+    @if(ocupado){<app-carga [mensajes]="mensajesGuardado"></app-carga>}
+    <section class="mis-conteos"><h3>Mis conteos</h3>@for(c of conteos;track c.id){<details><summary>{{c.ubicacion}} <span class="status">{{c.estado}}</span><small>{{servicio.fecha(c.fecha)}}</small></summary>@for(f of c.filas;track f.id){<p>{{f.nombre}}: {{f.stock}} → {{f.cantidad}}</p>}</details>}@empty{<p class="hint">Todavía no has enviado conteos.</p>}</section>
+  </div>
+  <footer class="modal-footer"><button class="secondary-button" type="button" (click)="cerrar()" [disabled]="ocupado">Cerrar</button><button class="primary-button" type="button" (click)="enviar()" [disabled]="ocupado||!filas.length||completadas!==filas.length"><svg lucideCheck></svg>Enviar para aprobación</button></footer>
+</dialog>

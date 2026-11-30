@@ -3,14 +3,14 @@
   <div class="settings-layout">
     <aside class="settings-nav" aria-label="Secciones de configuración">
       <h2>Configuración</h2>
-      @for (item of menu; track item.id) {
+      @for (item of menu(); track item.id) {
         <button type="button" [class.active]="pestana() === item.id" [attr.aria-pressed]="pestana() === item.id" (click)="cambiarPestana(item.id)">
           @switch (item.id) {
             @case ('general') { <svg lucideSettings></svg> }
             @case ('usuarios') { <svg lucideUsers></svg> }
             @case ('categorias') { <svg lucideBox></svg> }
             @case ('ubicaciones') { <svg lucideMapPin></svg> }
-            @case ('red') { <svg lucideMonitor></svg> }
+            @case ('red') { <svg lucideMonitor></svg> } @case ('conexiones') { <svg lucideUsers></svg> }
             @case ('copias') { <svg lucideRefreshCw></svg> }
             @case ('acerca') { <svg lucideInfo></svg> }
           }
@@ -27,7 +27,7 @@
               @case ('usuarios') { <svg lucideUsers></svg> }
               @case ('categorias') { <svg lucideBox></svg> }
               @case ('ubicaciones') { <svg lucideMapPin></svg> }
-              @case ('red') { <svg lucideMonitor></svg> }
+              @case ('red') { <svg lucideMonitor></svg> } @case ('conexiones') { <svg lucideUsers></svg> }
             @case ('copias') { <svg lucideRefreshCw></svg> }
             @case ('acerca') { <svg lucideInfo></svg> }
             }
@@ -37,28 +37,25 @@
           @if (mensaje) { <div class="success-message" role="status"><svg lucideCheck></svg><span>{{ mensaje }}</span><button class="icon-button" title="Cerrar aviso" (click)="mensaje = ''"><svg lucideX></svg></button></div> }
           @switch (seccion.id) {
             @case ('general') {
-              <div class="demo-note"><svg lucideInfo></svg><span>Las alertas y el tema se guardan automáticamente. Los demás controles siguen siendo de ejemplo.</span></div>
+              @if(!admin()){<p>Las preferencias generales son administradas por el administrador.</p>}@else{
               <article class="settings-card" style="--delay: 0ms">
                 <h3><svg lucideMonitor></svg> Información de la empresa</h3>
                 <div class="form-grid">
                   <label class="field full"><span>Nombre de la empresa</span><input [(ngModel)]="general.empresa" placeholder="Mi Empresa"></label>
-                  <label class="field"><span>RFC (opcional)</span><input [(ngModel)]="general.rfc" placeholder="XAXX010101000"></label>
-                  <label class="field"><span>Teléfono</span><input [(ngModel)]="general.telefono" placeholder="951 123 4567" type="tel"></label>
+                  <label class="field full"><span>Logotipo (PNG, JPG, WebP; máximo 500 KB)</span><input type="file" accept="image/png,image/jpeg,image/webp" (change)="seleccionarLogo($event)"></label>@if(logo){<img [src]="logo" alt="Vista previa" style="max-width:120px;max-height:90px;object-fit:contain"><button class="secondary-button" (click)="logo=''">Quitar logotipo</button>}
                 </div>
               </article>
               <article class="settings-card" style="--delay: 45ms">
                 <h3><svg lucideBox></svg> Preferencias</h3>
                 <label class="preference"><span><svg lucideMonitor></svg> Tema de la aplicación</span><select [ngModel]="preferencias().tema" (ngModelChange)="cambiarPreferencias({tema:$event})" [disabled]="guardando()"><option value="claro">Claro</option><option value="oscuro">Oscuro</option></select></label>
                 <label class="preference"><span><svg lucideBell></svg> Alertas de bajo stock</span><input class="switch" type="checkbox" role="switch" [ngModel]="preferencias().alertas" (ngModelChange)="cambiarPreferencias({alertas:$event})" [disabled]="guardando()"></label>
-                <label class="preference"><span><svg lucideRefreshCw></svg> Actualizar stock automáticamente</span><input class="switch" type="checkbox" role="switch" [(ngModel)]="general.actualizar"></label>
-                <label class="preference"><span><svg lucideBan></svg> Permitir stock negativo</span><input class="switch" type="checkbox" role="switch" [(ngModel)]="general.negativo"></label>
               </article>
               <article class="settings-card" style="--delay: 90ms">
                 <h3><svg lucideCalendar></svg> Formato</h3>
                 <label class="preference"><span><svg lucideCalendar></svg> Formato de fecha</span><select [(ngModel)]="general.fecha"><option>dd/MM/yyyy</option><option>MM/dd/yyyy</option><option>yyyy-MM-dd</option></select></label>
                 <label class="preference"><span><svg lucideClock></svg> Formato de hora</span><select [(ngModel)]="general.hora"><option>24 horas</option><option>12 horas</option></select></label>
               </article>
-              <div class="general-footer"><button class="primary-button" disabled title="Disponible en una próxima actualización">Guardar cambios</button></div>
+              <div class="general-footer"><button class="primary-button" (click)="guardarGeneral()" [disabled]="guardando()">Guardar cambios</button></div>}
             }
             @case ('acerca') {
               <article class="settings-card about-card">
@@ -66,23 +63,26 @@
                 <div class="about-row"><span><svg lucideMonitor></svg> Desarrollado por</span><strong>CrissMzs</strong></div>
                 <div class="about-row"><span><svg lucideInfo></svg> Licencia</span><span>No especificada</span></div>
                 <button type="button" class="about-row about-link" (click)="abrirDocumentacion()"><span><svg lucideFileText></svg> Documentación</span><svg lucideArrowRight></svg></button>
-                <div class="about-row"><span><svg lucideRefreshCw></svg> Buscar actualizaciones</span><button class="secondary-button" disabled title="Disponible próximamente">Verificar</button></div>
-                <div class="about-row">
+                @if(admin()){<div class="about-row">
                   <span><svg lucideBox></svg> Datos de demostración</span>
                   <button type="button" class="primary-button" [disabled]="demoCargada()" (click)="confirmarDemo = true">
                     {{ demoCargada() ? 'Demo cargada' : 'Cargar demo' }}
                   </button>
-                </div>
+                </div><div class="about-row"><span><svg lucideTrash2></svg> Eliminar datos de demo</span><button class="secondary-button" [disabled]="!demoCargada()||guardando()" (click)="eliminarDemo()">Eliminar demo</button></div>}
               </article>
             }
             @case ('copias') {
               <article class="settings-card"><h3>Almacenamiento local</h3><p>Se guarda en disco en cada operación. Se genera una copia cada dos horas desde la última copia, mientras Inventar-IO esté abierto. Se conservan las 20 más recientes.</p>
                 @if(copias(); as c) {
                   <label class="field"><span>Archivo de datos</span><input readonly [value]="c.ruta"></label>
-                  <p class="hint">Próxima copia: {{ c.proxima ? (c.proxima | date:'dd/MM/yyyy HH:mm') : 'Pendiente' }}</p>
+                  <p class="hint">Próxima copia: {{ c.proxima ? fecha(c.proxima) : 'Pendiente' }}</p>
                   @if(c.aviso) { <div class="error-message">No se pudo crear o rotar una copia: {{c.aviso}}</div> }
                   <div class="row-actions"><button class="secondary-button" (click)="actualizarCopias()" [disabled]="guardando()">Actualizar</button><button class="primary-button" (click)="crearCopia()" [disabled]="guardando()">Crear copia ahora</button></div>
-                  <div class="backup-list">@for(b of c.copias; track b.id) { <div class="backup-row"><div><strong>{{ b.fecha | date:'dd/MM/yyyy HH:mm:ss' }}</strong><small>{{ b.bytes / 1024 | number:'1.1-1' }} KB</small></div><button class="secondary-button" (click)="restaurarId.set(b.id)" [disabled]="guardando()">Restaurar</button></div> } @empty { <p>No hay copias todavía.</p> }</div>
+                  <div class="backup-list">@for(b of c.copias; track b.id) { <div class="backup-row"><div><strong>{{ fecha(b.fecha) }}</strong><small>{{ b.bytes / 1024 | number:'1.1-1' }} KB</small></div><button class="secondary-button" (click)="restaurarId.set(b.id)" [disabled]="guardando()">Restaurar</button></div> } @empty { <p>No hay copias todavía.</p> }</div>
+                } @else if(copiasCargando() > 0) {
+                  <app-carga [mensajes]="mensajesCopias"></app-carga>
+                } @else {
+                  <button type="button" class="secondary-button" (click)="actualizarCopias()"><svg lucideRefreshCw></svg> Actualizar</button>
                 }
               </article>
             }
@@ -115,6 +115,7 @@
                 </div>
               </article>
             }
+            @case ('conexiones') { <article class="settings-card"><h3>Dispositivos y sesiones móviles</h3><p>Una sesión activa envía señales de actividad. Desconectar revoca su acceso.</p>@if(!red.conexion()){<p>Servidor detenido.</p>}@else{@for(c of conexiones();track c.token){<div class="backup-row"><div><strong>{{c.usuario.nombre}} · {{c.usuario.rol}}</strong><small>{{c.ip}} · {{c.agente}}</small><small>{{relojConexiones()-c.ultima<15000?'En línea':'Sin actividad reciente'}} · Última actividad: {{fecha(c.ultima)}}</small></div><button class="secondary-button" (click)="desconectar(c.token)">Desconectar</button></div>}@empty{<p>No hay sesiones móviles.</p>}}</article> }
             @default {
               <div class="catalog-toolbar">
                 <div class="search-input"><svg lucideSearch></svg><input [placeholder]="'Buscar ' + singular + '...'" [attr.aria-label]="'Buscar ' + singular" [ngModel]="busqueda()" (ngModelChange)="buscar($event)">@if (busqueda()) { <button class="icon-button" title="Limpiar búsqueda" (click)="buscar('')"><svg lucideX></svg></button> }</div>
@@ -173,7 +174,7 @@
         <form #registroForm="ngForm" (ngSubmit)="guardar()">
           <div class="modal-body">
             <label class="field"><span>Nombre *</span><input name="nombre" [(ngModel)]="formulario.nombre" maxlength="100" required></label>
-            @if (modalCatalogo === 'usuarios') { <label class="field"><span>Rol *</span><select name="rol" [(ngModel)]="formulario.rol" required>@for (rol of roles; track rol) { <option [value]="rol">{{ rol }}</option> }</select></label> }
+            @if (modalCatalogo === 'usuarios') { <label class="field"><span>Contraseña (obligatoria para nuevos usuarios)</span><input type="password" name="clave" [(ngModel)]="formulario.clave" [required]="!editandoId" minlength="4" maxlength="128" autocomplete="new-password" placeholder="Vacío para conservar la actual"></label><label class="field"><span>Rol *</span><select name="rol" [(ngModel)]="formulario.rol" required>@for (rol of roles; track rol) { <option [value]="rol">{{ rol }}</option> }</select></label> }
             @if (modalCatalogo === 'ubicaciones') { <label class="field"><span>Descripción</span><textarea name="descripcion" [(ngModel)]="formulario.descripcion" rows="3" maxlength="500"></textarea></label> }
             @if (modalCatalogo !== 'categorias') { <label class="preference"><span>Registro activo</span><input class="switch" type="checkbox" name="activo" role="switch" [(ngModel)]="formulario.activo"></label> }
             @if (editandoId && modalCatalogo !== 'usuarios') { <p class="hint">El cambio de nombre se aplicará a los productos asociados. El historial no se modificará.</p> }
@@ -208,4 +209,4 @@
   </div>
 }
 
-@if(restaurarId()) { <div class="modal-overlay"><section class="settings-modal" role="dialog" aria-modal="true"><header class="modal-header"><h2>Restaurar copia de seguridad</h2></header><div class="modal-body"><p>Se reemplazarán los productos, movimientos, usuarios, catálogos y preferencias por los de la copia. Antes se guardará un respaldo del estado actual. Las confirmaciones móviles pendientes quedarán invalidadas.</p></div><footer class="modal-footer"><button class="secondary-button" (click)="restaurarId.set(null)" [disabled]="guardando()">Cancelar</button><button class="primary-button" (click)="restaurar()" [disabled]="guardando()">{{ guardando() ? 'Restaurando…' : 'Restaurar copia' }}</button></footer></section></div> }
+@if(restaurarId()) { <div class="modal-overlay"><section class="settings-modal" role="dialog" aria-modal="true"><header class="modal-header"><h2>Restaurar copia de seguridad</h2></header><div class="modal-body"><p>Se reemplazarán los productos, movimientos, catálogos y preferencias (las cuentas y contraseñas actuales se conservan) por los de la copia. Antes se guardará un respaldo del estado actual. Las confirmaciones móviles pendientes quedarán invalidadas.</p></div><footer class="modal-footer"><button class="secondary-button" (click)="restaurarId.set(null)" [disabled]="guardando()">Cancelar</button><button class="primary-button" (click)="restaurar()" [disabled]="guardando()">{{ guardando() ? 'Restaurando…' : 'Restaurar copia' }}</button></footer></section></div> }

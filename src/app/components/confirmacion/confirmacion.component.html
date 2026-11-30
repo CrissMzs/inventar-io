@@ -1,0 +1,16 @@
+<dialog #dialogo class="settings-modal" aria-labelledby="confirmacion-titulo" aria-describedby="confirmacion-texto" (cancel)="cancelarEvento($event)" (keydown)="teclado($event)">
+  @if (servicio.solicitud(); as s) {
+    <header class="modal-header">
+      <div class="modal-heading"><div class="modal-icon"><svg lucideTriangleAlert></svg></div><div><h2 id="confirmacion-titulo">{{s.titulo}}</h2><p>{{s.subtitulo || 'Confirma esta operación'}}</p></div></div>
+      <button class="icon-button" type="button" aria-label="Cerrar" (click)="servicio.cancelar()" [disabled]="servicio.ocupada()"><svg lucideX></svg></button>
+    </header>
+    <div class="modal-body"><p id="confirmacion-texto">{{s.descripcion}}</p>
+      @if(servicio.error()){<div class="error-message" role="alert">{{servicio.error()}}</div>}
+      @if(servicio.ocupada()){<p class="hint" role="status">Procesando la operación…</p>}
+    </div>
+    <footer class="modal-footer">
+      <button class="secondary-button" type="button" autofocus (click)="servicio.cancelar()" [disabled]="servicio.ocupada()">{{servicio.error()?'Cerrar':'Cancelar'}}</button>
+      @if(!servicio.error()){<button class="primary-button" type="button" (click)="servicio.confirmar()" [disabled]="servicio.ocupada()">{{servicio.ocupada()?'Procesando…':s.aceptar}}</button>}
+    </footer>
+  }
+</dialog>

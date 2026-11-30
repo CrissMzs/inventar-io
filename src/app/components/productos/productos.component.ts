@@ -70,6 +70,7 @@ export class ProductosComponent {
 
 
   private readonly servicio = inject(ProductosService);
+  readonly admin=this.servicio.admin;
 
   readonly productos = this.servicio.productos;
   readonly obtenerEstado = obtenerEstado;
@@ -497,6 +498,7 @@ export class ProductosComponent {
   }
 
   async confirmarEliminacion(): Promise<void> {
+    if(!this.modalEliminar||!this.admin()||!this.idsEliminar.length)return;
     if(this.inventarOperacionesPendientes.has("confirmarEliminacion")) return; this.inventarOperacionesPendientes.add("confirmarEliminacion"); try {
 
     try {
@@ -512,7 +514,7 @@ export class ProductosComponent {
         this.totalPaginas
       );
 
-      this.cancelarEliminacion();
+      this.cerrarEliminacion();
 
     } catch (error) {
 
@@ -520,7 +522,7 @@ export class ProductosComponent {
         ? error.message
         : 'No fue posible eliminar los productos.';
 
-      this.cancelarEliminacion();
+      this.cerrarEliminacion();
 
     }
 
@@ -528,8 +530,14 @@ export class ProductosComponent {
     } finally { this.inventarOperacionesPendientes.delete("confirmarEliminacion"); }
 }
 
-  cancelarEliminacion(): void {
+  get eliminando():boolean { return this.inventarOperacionesPendientes.has("confirmarEliminacion"); }
 
+  cancelarEliminacion(): void {
+    if(this.eliminando)return;
+    this.cerrarEliminacion();
+  }
+
+  private cerrarEliminacion():void {
     this.modalEliminar = false;
     this.idsEliminar = [];
 

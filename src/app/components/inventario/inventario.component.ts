@@ -1,4 +1,6 @@
-import { Component, HostListener, inject } from '@angular/core';
+import { ConfirmacionService } from '../../services/confirmacion.service';
+import { Component, HostListener, inject, signal } from '@angular/core';
+import { ConteoComponent } from './conteo.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -17,7 +19,7 @@ type EstadoInventario = 'Disponible' | 'Bajo' | 'Sin stock' | 'Inactivo';
 
 @Component({
   selector: 'app-inventario', standalone: true,
-  imports: [CommonModule, FormsModule, ContadorDirective, LucideBox, LucideLayers,
+  imports: [ConteoComponent, CommonModule, FormsModule, ContadorDirective, LucideBox, LucideLayers,
     LucideTriangleAlert, LucideBan, LucideSearch, LucideRefreshCw, LucideList,
     LucideChartColumn, LucideMapPin, LucideEllipsisVertical, LucideChevronLeft,
     LucideChevronRight, LucideX, LucideCheck, LucideMonitor, LucideMouse,
@@ -26,6 +28,16 @@ type EstadoInventario = 'Disponible' | 'Bajo' | 'Sin stock' | 'Inactivo';
 })
 export class InventarioComponent {
   private readonly servicio = inject(ProductosService);
+  readonly admin=this.servicio.admin;
+  readonly conteoAbierto=signal(false);
+  abrirConteo():void { if(this.servicio.sesion()) this.conteoAbierto.set(true); }
+  private readonly confirmacion=inject(ConfirmacionService);
+  vaciar():void {
+    if(!this.admin()) return;
+    this.confirmacion.pedir({titulo:'Vaciar existencias',descripcion:'Todas las existencias se pondrán a cero. Se conservarán los productos y se registrarán ajustes en el historial. Esta acción afecta a todo el inventario.',aceptar:'Vaciar existencias'},async()=>{
+      await this.servicio.vaciarInventario(); this.seleccionados.clear(); this.errorGeneral=''; this.mensaje='Existencias vaciadas correctamente. Los productos se conservaron.';
+    });
+  }
   readonly productos = this.servicio.productos;
   busqueda = '';
   categoriaSeleccionada = '';
@@ -42,6 +54,7 @@ export class InventarioComponent {
   cantidad: number | null = 1;
   error = '';
   errorGeneral = this.servicio.errorCarga;
+  mensaje = '';
 
   get categorias(): string[] {
     return [...new Set(this.productos().map(p => p.categoria).filter(Boolean))].sort();
@@ -118,6 +131,7 @@ export class InventarioComponent {
   get productosAjustables(): Producto[] { return this.productos().filter(p=>p.activo); }
   get productoSeleccionado(): Producto|undefined { return this.productos().find(p=>p.id===this.productoSeleccionadoId); }
   abrirAjuste(p?:Producto):void {
+    if(!this.admin())return;
     const seleccion=this.productosAjustables.filter(p=>this.seleccionados.has(p.id));
     this.productoSeleccionadoId=p?.id??(seleccion.length===1?seleccion[0].id:'');
     this.tipoAjuste='entrada'; this.cantidad=1; this.error=''; this.modalAbierto=true;

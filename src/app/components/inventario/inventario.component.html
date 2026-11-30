@@ -5,9 +5,11 @@
       <div class="search-input"><svg lucideSearch></svg><input type="text" placeholder="Buscar en inventario..." aria-label="Buscar en inventario" [(ngModel)]="busqueda" (ngModelChange)="cambiarFiltros()">
         @if (busqueda) { <button class="icon-button" title="Limpiar búsqueda" (click)="busqueda=''; cambiarFiltros()"><svg lucideX></svg></button> }
       </div>
-      <button class="primary-button" [disabled]="!productosAjustables.length" (click)="abrirAjuste()"><svg lucideRefreshCw></svg>Ajustar inventario</button>
+      <button class="secondary-button" type="button" (click)="abrirConteo()"><svg lucideCheck></svg>Conteo físico</button>
+      @if(admin()){<button class="secondary-button" type="button" (click)="vaciar()"><svg lucideBan></svg>Vaciar existencias</button><button class="primary-button" [disabled]="!productosAjustables.length" (click)="abrirAjuste()"><svg lucideRefreshCw></svg>Ajustar inventario</button>}
     </div>
   </header>
+  @if(conteoAbierto()){<app-conteo (cerrado)="conteoAbierto.set(false)"></app-conteo>}
   <div class="statistics-grid">
     <article class="statistic-card" style="--delay:0ms"><svg lucideBox></svg><strong [appContador]="unidadesTotales"></strong><span>Unidades totales</span></article>
     <article class="statistic-card" style="--delay:40ms"><svg lucideLayers></svg><strong [appContador]="totalProductos"></strong><span>Productos en inventario</span></article>
@@ -24,8 +26,9 @@
     <div class="view-switch"><button title="Vista de tabla" [class.active]="vista==='lista'" [attr.aria-pressed]="vista==='lista'" (click)="cambiarVista('lista')"><svg lucideList></svg></button><button title="Vista de gráficas" [class.active]="vista==='grafica'" [attr.aria-pressed]="vista==='grafica'" (click)="cambiarVista('grafica')"><svg lucideChartColumn></svg></button></div>
   </div>
   @if(errorGeneral){<div class="error-message" role="alert">{{errorGeneral}}</div>}
+  @if(mensaje){<div class="success-message" role="status"><svg lucideCheck></svg><span>{{mensaje}}</span><button type="button" class="icon-button" aria-label="Cerrar mensaje" (click)="mensaje=''"><svg lucideX></svg></button></div>}
   @if(seleccionados.size>0&&vista==='lista'){
-    <div class="selection-bar"><span>{{seleccionados.size}} producto(s) seleccionado(s)</span><div class="selection-actions"><button class="secondary-button" (click)="seleccionados.clear()">Deseleccionar</button><button class="primary-button" [disabled]="!productosAjustables.length" (click)="abrirAjuste()"><svg lucideRefreshCw></svg>Ajustar stock</button></div></div>
+    <div class="selection-bar"><span>{{seleccionados.size}} producto(s) seleccionado(s)</span><div class="selection-actions"><button class="secondary-button" (click)="seleccionados.clear()">Deseleccionar</button><button class="primary-button" [disabled]="!productosAjustables.length||!admin()" (click)="abrirAjuste()"><svg lucideRefreshCw></svg>Ajustar stock</button></div></div>
   }
   <div class="inventory-container">
     @if(!productosFiltrados.length){
@@ -45,7 +48,7 @@
             <td class="numeric">{{p.stock|number:'1.0-0'}}</td><td class="numeric">{{p.stockMinimo|number:'1.0-0'}}</td>
             <td><span class="status" [class.low]="estadoProducto(p)==='Bajo'" [class.empty]="estadoProducto(p)==='Sin stock'" [class.inactive]="estadoProducto(p)==='Inactivo'">{{estadoProducto(p)}}</span></td>
             <td class="stock-value">{{valorProducto(p)|currency:'MXN':'symbol-narrow':'1.2-2'}}</td>
-            <td class="actions-column"><button class="icon-button" title="Ajustar existencias" [disabled]="!p.activo" [attr.aria-label]="'Ajustar stock de '+p.nombre" (click)="abrirAjuste(p)"><svg lucideEllipsisVertical></svg></button></td>
+            <td class="actions-column"><button class="icon-button" title="Ajustar existencias" [disabled]="!p.activo||!admin()" [attr.aria-label]="'Ajustar stock de '+p.nombre" (click)="abrirAjuste(p)"><svg lucideEllipsisVertical></svg></button></td>
           </tr>
         }</tbody></table></div>
     } @else {
@@ -75,7 +78,7 @@
     <header class="modal-header"><div class="modal-heading"><div class="modal-icon"><svg lucideRefreshCw></svg></div><div><h2 id="adjustment-title">Ajustar inventario</h2><p>Modifica las existencias de un producto</p></div></div><button class="icon-button" title="Cerrar" (click)="cerrarModal()"><svg lucideX></svg></button></header>
     <form #ajusteForm="ngForm" (ngSubmit)="guardarAjuste()"><div class="modal-body">
       <label class="form-field"><span>Producto *</span><div class="input-wrapper"><svg lucideBox></svg><select name="producto" [(ngModel)]="productoSeleccionadoId" (ngModelChange)="cambiarProducto()" required><option value="" disabled>Seleccionar producto</option>@for(p of productosAjustables;track p.id){<option [value]="p.id">{{p.nombre}} · {{p.sku}}</option>}</select></div></label>
-      <div class="form-field"><span>Tipo de ajuste *</span><div class="adjustment-types"><button type="button" [class.active]="tipoAjuste==='entrada'" (click)="cambiarTipo('entrada')"><svg lucidePlus></svg>Entrada</button><button type="button" [class.active]="tipoAjuste==='salida'" (click)="cambiarTipo('salida')"><svg lucideMinus></svg>Salida</button><button type="button" [class.active]="tipoAjuste==='ajuste'" (click)="cambiarTipo('ajuste')"><svg lucideRefreshCw></svg>Ajuste manual</button></div></div>
+      <div class="form-field"><span>Tipo de ajuste *</span><div class="adjustment-types"><button type="button" [class.active]="tipoAjuste==='entrada'" (click)="cambiarTipo('entrada')"><svg lucidePlus></svg>Entrada</button><button type="button" [class.active]="tipoAjuste==='salida'" (click)="cambiarTipo('salida')"><svg lucideMinus></svg>Salida</button>@if(admin()){<button type="button" [class.active]="tipoAjuste==='ajuste'" (click)="cambiarTipo('ajuste')"><svg lucideRefreshCw></svg>Ajuste manual</button>}</div></div>
       <label class="form-field"><span>{{tipoAjuste==='ajuste'?'Nuevo stock':'Cantidad de unidades'}} *</span><div class="input-wrapper"><svg lucideLayers></svg><input type="number" name="cantidad" [min]="tipoAjuste==='ajuste'?0:1" step="1" [(ngModel)]="cantidad" (ngModelChange)="error=''" required></div></label>
       @if(productoSeleccionado;as p){
         <div class="adjustment-preview"><div class="preview-item"><span>Stock actual</span><strong [appContador]="p.stock"></strong></div><div class="preview-divider"></div><div class="preview-item"><span>Stock resultante</span>@if(stockResultante!==null){<strong [class.invalid-stock]="(stockResultante??0)<0" [appContador]="stockResultante??0"></strong>}@else{<strong>—</strong>}</div></div>

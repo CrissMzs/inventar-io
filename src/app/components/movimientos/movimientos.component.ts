@@ -1,3 +1,4 @@
+import { ConfirmacionService } from '../../services/confirmacion.service';
 import {
   Component,
   HostListener,
@@ -86,6 +87,12 @@ export class MovimientosComponent {
 
 
   private readonly servicio = inject(ProductosService);
+  readonly admin=this.servicio.admin;
+  private readonly confirmacion=inject(ConfirmacionService);
+  eliminarHistorial(id:string):void {
+    if(!this.admin()) return;
+    this.confirmacion.pedir({titulo:'Eliminar movimiento',descripcion:'Se eliminará este registro del historial. Las existencias actuales no se modificarán; esta acción no revierte el movimiento.',aceptar:'Eliminar movimiento'},async()=>{await this.servicio.eliminarMovimiento(id);this.cerrarDetalles();this.errorGeneral='';this.mensaje='Movimiento eliminado del historial. Las existencias no cambiaron.';});
+  }
 
   private readonly cd = inject(ChangeDetectorRef);
 
@@ -472,24 +479,7 @@ export class MovimientosComponent {
   // FORMATO
   // ==========================================
 
-  formatearFecha(fecha: string): string {
-
-    const date = new Date(fecha);
-
-    return new Intl.DateTimeFormat('es-MX', {
-
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-
-      hour: '2-digit',
-      minute: '2-digit',
-
-      hour12: false
-
-    }).format(date);
-
-  }
+  formatearFecha(fecha: string): string {return this.servicio.fecha(fecha);}
 
   cantidadConSigno(cantidad: number): string {
 

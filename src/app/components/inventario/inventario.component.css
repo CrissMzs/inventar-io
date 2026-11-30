@@ -137,3 +137,8 @@ button:disabled { opacity:.45; cursor:not-allowed; }
 @media(max-width:800px) { .page-header{flex-direction:column} .header-actions{width:100%} .toolbar{align-items:flex-end} .filters{flex:1} .filters select{width:100%} .inventory-footer,.selection-bar{flex-wrap:wrap} }
 @media(max-width:600px) { .statistics-grid{gap:10px} .statistic-card{padding:13px} .statistic-card strong{font-size:24px} .statistic-card span{font-size:12px} .modal-overlay{padding:12px} .adjustment-modal{max-height:calc(100dvh - 24px)} .modal-header,.modal-body,.modal-footer{padding:16px} .adjustment-types button{font-size:11px} .adjustment-types button svg{width:15px;height:15px} .header-actions>.primary-button{width:100%} }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+
+/* Los nuevos controles se alinean con las acciones originales. */
+.header-actions{flex-wrap:wrap;gap:10px;max-width:100%}.header-actions .search-input{max-width:100%}app-conteo[hidden]{display:none!important}
+
+.success-message{display:flex;align-items:center;gap:10px;padding:8px 14px;border:1px solid var(--io-221-1000,#ddd);background:var(--io-248-1000,#f8f8f8);color:var(--io-34-1000-fg,#222);border-radius:8px;font-size:13px;animation:appear 220ms var(--ease) both}.success-message>svg{width:20px;height:20px;flex:none}.success-message>span{flex:1}

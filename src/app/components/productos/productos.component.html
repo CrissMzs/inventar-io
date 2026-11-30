@@ -154,14 +154,14 @@
 
         </button>
 
-        <button
+        @if(admin()) {<button
           class="primary-button"
           (click)="eliminarSeleccionados()">
 
           <svg lucideTrash2></svg>
           Eliminar
 
-        </button>
+        </button>}
 
       </div>
 
@@ -342,23 +342,23 @@
 
                   <div class="table-actions">
 
-                    <button
+                    @if(admin()) {<button
                       class="icon-button"
                       title="Editar producto"
                       (click)="editarProducto(producto)">
 
                       <svg lucidePencil></svg>
 
-                    </button>
+                    </button>}
 
-                    <button
+                    @if(admin()) {<button
                       class="icon-button delete-button"
                       title="Eliminar producto"
                       (click)="eliminarProducto(producto)">
 
                       <svg lucideTrash2></svg>
 
-                    </button>
+                    </button>}
 
                   </div>
 
@@ -462,23 +462,23 @@
 
               <div class="table-actions">
 
-                <button
+                @if(admin()) {<button
                   class="icon-button"
                   title="Editar producto"
                   (click)="editarProducto(producto)">
 
                   <svg lucidePencil></svg>
 
-                </button>
+                </button>}
 
-                <button
+                @if(admin()) {<button
                   class="icon-button delete-button"
                   title="Eliminar producto"
                   (click)="eliminarProducto(producto)">
 
                   <svg lucideTrash2></svg>
 
-                </button>
+                </button>}
 
               </div>
 
@@ -944,7 +944,7 @@
 
         <button
           class="secondary-button"
-          (click)="cancelarEliminacion()">
+          (click)="cancelarEliminacion()" [disabled]="eliminando">
 
           Cancelar
 
@@ -952,7 +952,7 @@
 
         <button
           class="primary-button"
-          (click)="confirmarEliminacion()">
+          (click)="confirmarEliminacion()" [disabled]="eliminando">
 
           <svg lucideTrash2></svg>
           Eliminar

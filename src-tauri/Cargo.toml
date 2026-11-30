@@ -29,6 +29,7 @@ if-addrs = "0.13"
 uuid = { version = "1", features = ["v4"] }
 tempfile = "3"
 fs2 = "0.4"
+argon2 = "0.5"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

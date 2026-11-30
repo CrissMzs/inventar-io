@@ -2,7 +2,7 @@ import { Injectable, signal, NgZone, inject } from '@angular/core';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 export interface InterfazRed { nombre: string; ip: string; }
 export interface ConexionRed { ip: string; puerto: number; clave: string; url: string; }
-type Solicitud = { id: string; datos: unknown };
+type Solicitud = { id: string; datos: unknown; ip: string };
 export interface PreferenciaRed { ip: string; puerto: number; activo: boolean; }
 @Injectable({providedIn:'root'})
 export class RedService {
@@ -14,12 +14,13 @@ export class RedService {
   readonly ocupado = signal(false);
   readonly ip = signal('');
   readonly puerto = signal(8765);
-  private procesar?: (datos: unknown) => Promise<unknown>;
+  private procesar?: (datos: unknown, ip: string) => Promise<unknown>;
   private leerPref?: () => PreferenciaRed | undefined;
   private guardarPref?: (p: PreferenciaRed) => Promise<void>;
   private iniciado = false;
-  conectar(procesar: (datos: unknown) => Promise<unknown>, leer: () => PreferenciaRed | undefined, guardar: (p: PreferenciaRed) => Promise<void>): void {
-    this.procesar = procesar; this.leerPref=leer; this.guardarPref=guardar;
+  private token=()=>'';
+  conectar(procesar: (datos: unknown, ip: string) => Promise<unknown>, leer: () => PreferenciaRed | undefined, guardar: (p: PreferenciaRed) => Promise<void>, token:()=>string): void {
+    this.procesar = procesar; this.leerPref=leer; this.guardarPref=guardar;this.token=token;
     if (!this.disponible || this.iniciado) return;
     this.iniciado = true;
     void this.restaurar();
@@ -33,7 +34,7 @@ export class RedService {
       const actual = await invoke<ConexionRed | null>('red_estado');
       if (actual) { this.conexion.set(actual); this.ip.set(actual.ip); this.puerto.set(actual.puerto); }
       else if (p?.activo) {
-        if (this.interfaces().some(i => i.ip === p.ip)) await this.iniciar();
+        if (this.interfaces().some(i => i.ip === p.ip)) await this.iniciar(true);
         else this.error.set('La red guardada no está disponible. Activa tu punto de acceso, actualiza la lista y vuelve a iniciar.');
       }
     } catch(e) { this.error.set(String(e)); }
@@ -47,19 +48,19 @@ export class RedService {
     } catch(e) { this.error.set(String(e)); }
   }
   private async guardar(activo: boolean): Promise<void> { await this.guardarPref?.({ip:this.ip(),puerto:this.puerto(),activo}); }
-  async iniciar(): Promise<void> {
+  async iniciar(automatico=false): Promise<void> {
     if (!this.disponible || this.ocupado() || this.conexion()) return;
     this.error.set('');
     if (!this.interfaces().some(i=>i.ip===this.ip()) || !Number.isInteger(this.puerto()) || this.puerto()<1024 || this.puerto()>65535) { this.error.set('Selecciona una red y un puerto válido (1024–65535).'); return; }
     this.ocupado.set(true);
-    try { this.conexion.set(await invoke<ConexionRed>('red_iniciar',{ip:this.ip(),puerto:this.puerto()})); await this.guardar(true); }
+    try { this.conexion.set(await invoke<ConexionRed>('red_iniciar',{ip:this.ip(),puerto:this.puerto(),token:this.token()||null,automatico})); if(!automatico)await this.guardar(true); }
     catch(e) { this.error.set(String(e)); }
     finally { this.ocupado.set(false); }
   }
   async detener(): Promise<void> {
     if (this.ocupado()) return;
     this.ocupado.set(true); this.error.set('');
-    try { await invoke('red_detener'); this.conexion.set(null); await this.guardar(false); }
+    try { await invoke('red_detener',{token:this.token()}); this.conexion.set(null); await this.guardar(false); }
     catch(e) { this.error.set(String(e)); }
     finally { this.ocupado.set(false); }
   }
@@ -74,7 +75,7 @@ export class RedService {
         const s=await invoke<Solicitud|null>('red_tomar');
         if (s) {
           const respuesta=await this.zone.run(async ()=>{
-            try { return {ok:true,datos:await this.procesar!(s.datos)}; }
+            try { return {ok:true,datos:await this.procesar!(s.datos, s.ip)}; }
             catch(e) { return {ok:false,error:e instanceof Error?e.message:String(e)}; }
           });
           await invoke('red_responder',{id:s.id,respuesta});

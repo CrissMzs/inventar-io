@@ -1,23 +1,25 @@
-import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { ConfirmacionService } from '../../services/confirmacion.service';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { LucideBox, LucideHouse, LucideLayers, LucideArrowLeftRight, LucideChartColumn, LucideSettings, LucideChevronsLeft, LucideChevronsRight, LucideUserRound, LucideChevronDown, LucideCheck, LucideX, LucideUsers } from '@lucide/angular';
+import { LucideBox, LucideHouse, LucideLayers, LucideArrowLeftRight, LucideChartColumn, LucideSettings, LucideChevronsLeft, LucideChevronsRight, LucideUserRound, LucideChevronDown, LucideClipboardCheck } from '@lucide/angular';
 import { ProductosService } from '../../services/productos.service';
-@Component({selector:'app-sidebar',standalone:true,imports:[RouterLink,RouterLinkActive,LucideBox,LucideHouse,LucideLayers,LucideArrowLeftRight,LucideChartColumn,LucideSettings,LucideChevronsLeft,LucideChevronsRight,LucideUserRound,LucideChevronDown,LucideCheck,LucideX,LucideUsers],templateUrl:'./sidebar.component.html',styleUrl:'./sidebar.component.css'})
+@Component({selector:'app-sidebar',standalone:true,imports:[RouterLink,RouterLinkActive,LucideBox,LucideHouse,LucideLayers,LucideArrowLeftRight,LucideChartColumn,LucideSettings,LucideChevronsLeft,LucideChevronsRight,LucideUserRound,LucideChevronDown,LucideClipboardCheck],templateUrl:'./sidebar.component.html',styleUrl:'./sidebar.component.css'})
 export class SidebarComponent {
   private readonly servicio = inject(ProductosService);
+  readonly preferencias=this.servicio.preferencias;
   readonly usuario = this.servicio.usuarioActual;
-  readonly usuariosActivos = computed(() => this.servicio.usuarios().filter(u => u.activo));
-  readonly selectorAbierto = signal(false);
   get collapsed():boolean { return this.servicio.preferencias().sidebar; }
   error = '';
-  menu = [
+  readonly pendientes=computed(()=>this.servicio.admin()?this.servicio.conteos().filter(c=>c.estado==='pendiente').length:0);
+  readonly menu=computed(()=>[
     {name:'Inicio',route:'/dashboard',icon:'home'}, {name:'Productos',route:'/productos',icon:'box'},
     {name:'Inventario',route:'/inventario',icon:'layers'}, {name:'Movimientos',route:'/movimientos',icon:'movements'},
-    {name:'Reportes',route:'/reportes',icon:'reports'}, {name:'Configuración',route:'/configuracion',icon:'settings'}
-  ];
+    {name:'Reportes',route:'/reportes',icon:'reports'}, ...(this.servicio.admin()?[{name:'Aprobaciones',route:'/aprobaciones',icon:'approvals'}]:[]), {name:'Configuración',route:'/configuracion',icon:'settings'}
+  ]);
   async toggleSidebar():Promise<void> { try { await this.servicio.guardarPreferencias({sidebar:!this.collapsed}); } catch(e) { this.error=String(e); } }
-  abrirUsuarios(): void { this.error=''; this.selectorAbierto.set(true); }
-  cerrarUsuarios(): void { this.selectorAbierto.set(false); this.error=''; }
-  async cambiarUsuario(id:string):Promise<void> { try { await this.servicio.cambiarUsuario(id); this.cerrarUsuarios(); } catch(e) { this.error=e instanceof Error?e.message:String(e); } }
-  @HostListener('document:keydown.escape') escape():void { if(this.selectorAbierto()) this.cerrarUsuarios(); }
+  private readonly confirmacion=inject(ConfirmacionService);
+  abrirUsuarios():void {
+    if(!this.servicio.sesion())return;
+    this.confirmacion.pedir({titulo:'Cerrar sesión',subtitulo:'Cambiar de usuario',descripcion:'Se cerrará tu sesión actual. Podrás seleccionar otro usuario e iniciar sesión con su contraseña.',aceptar:'Cerrar sesión'},()=>this.servicio.logout());
+  }
 }

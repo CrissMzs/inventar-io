@@ -260,8 +260,8 @@ export class ReportesComponent {
   readonly paginas = computed(() => { const inicio = Math.max(1, Math.min(this.paginaActual() - 2, this.totalPaginas() - 4)); return Array.from({ length: Math.min(5, this.totalPaginas() - inicio + 1) }, (_, i) => inicio + i); });
   cambiarPagina(n: number): void { if (n >= 1 && n <= this.totalPaginas()) this.pagina.set(n); }
 
-  fechaCorta(d: Date, anio = false): string { return new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', ...(anio ? { year: 'numeric' } : {}) }).format(d); }
-  fechaCompleta(iso: string): string { return new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso)); }
+  fechaCorta(d: Date, anio = false): string {return anio?this.servicio.fecha(d,false):this.servicio.fecha(d,false).replace(/(?:^\d{4}-|[/-]\d{4}$)/,'');}
+  fechaCompleta(iso: string): string {return this.servicio.fecha(iso);}
   moneda(n: number): string { return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n); }
   movimientoDetalle: Movimiento | null = null;
   productoDetalle: Producto | null = null;

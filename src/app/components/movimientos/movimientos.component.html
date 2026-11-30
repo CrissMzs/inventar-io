@@ -619,7 +619,7 @@
 
               </button>
 
-              <button
+              @if(admin()){<button
                 type="button"
                 [class.active]="tipoMovimiento === 'ajuste'"
                 (click)="cambiarTipo('ajuste')">
@@ -627,7 +627,7 @@
                 <svg lucideArrowLeftRight></svg>
                 Ajuste
 
-              </button>
+              </button>}
 
             </div>
 
@@ -970,7 +970,7 @@
       </div>
 
       <footer class="modal-footer">
-
+ @if(admin()){<button class="secondary-button" (click)="eliminarHistorial(movimiento.id)">Eliminar movimiento</button>}
         <button
           class="primary-button"
           (click)="cerrarDetalles()">

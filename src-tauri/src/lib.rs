@@ -17,6 +17,10 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             datos::datos_abrir,
+            datos::datos_login,
+            datos::datos_sesion,
+            datos::datos_logout,
+            datos::datos_hash,
             datos::datos_guardar,
             datos::datos_info,
             datos::datos_copia,

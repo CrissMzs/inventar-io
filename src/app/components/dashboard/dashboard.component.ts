@@ -140,12 +140,7 @@ export class DashboardComponent implements OnDestroy {
   }
   nombreTipo(tipo: TipoMovimiento): string { return { entrada: 'Entrada', salida: 'Salida', ajuste: 'Ajuste' }[tipo]; }
   signo(cantidad: number): string { return cantidad > 0 ? `+${cantidad}` : String(cantidad); }
-  fechaMovimiento(m: Movimiento): string {
-    const fecha = new Date(m.fecha), hoy = this.reloj();
-    if (!Number.isFinite(fecha.getTime())) return '—';
-    const hora = new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(fecha);
-    return fecha.toDateString() === hoy.toDateString() ? hora : `${new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', ...(fecha.getFullYear() !== hoy.getFullYear() ? { year: 'numeric' as const } : {}) }).format(fecha)}, ${hora}`;
-  }
+  fechaMovimiento(m: Movimiento): string {return this.servicio.fecha(m.fecha);}
   iconoProducto(nombre: string): IconoProducto {
     const texto = normalizar(nombre);
     if (texto.includes('monitor')) return 'monitor';

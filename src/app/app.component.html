@@ -1,9 +1,53 @@
-<div class="app-layout">
-
+<div class="app-layout" [attr.inert]="servicio.sesion() ? null : ''" [attr.aria-hidden]="servicio.sesion() ? null : 'true'">
   <app-sidebar></app-sidebar>
-
-  <main class="app-content">
-    <router-outlet></router-outlet>
+  <main class="app-content" [attr.aria-busy]="!contenidoActivo() && !errorNavegacion() ? 'true' : null">
+    <router-outlet (activate)="contenidoActivo.set(true)" (deactivate)="contenidoActivo.set(false)" (attach)="contenidoActivo.set(true)" (detach)="contenidoActivo.set(false)"></router-outlet>
+    @if(!contenidoActivo()) {
+      <div class="io-carga-pantalla">
+        @if(errorNavegacion()) { <p role="alert">{{errorNavegacion()}}</p><button type="button" class="io-reintentar" (click)="reintentarNavegacion()">Volver al Dashboard</button> }
+        @else { <app-carga [mensajes]="mensajesCarga()"></app-carga> }
+      </div>
+    }
   </main>
-
 </div>
+@if(!servicio.sesion() && (contenidoActivo() || servicio.errorCarga || errorNavegacion())) {
+  <div class="login-overlay">
+    <section class="login-card" role="dialog" aria-modal="true" aria-labelledby="login-title">
+      <header class="login-header">
+        <div class="login-brand">@if(servicio.preferencias().logo){<img [src]="servicio.preferencias().logo" alt="Logo">}@else{<svg lucideBox></svg>}</div>
+        <h1 id="login-title">{{servicio.preferencias().empresa}}</h1>
+        <p>Inicia sesión para continuar</p>
+      </header>
+      @if(servicio.errorCarga || errorNavegacion()){<div class="login-body"><div class="login-error" role="alert">{{servicio.errorCarga || errorNavegacion()}}</div>@if(!servicio.errorCarga && errorNavegacion()){<button type="button" class="io-reintentar" (click)="reintentarNavegacion()">Volver al Dashboard</button>}</div>}
+      @else {
+        <form (ngSubmit)="entrar()">
+          <div class="login-body">
+            <div class="login-field">
+              <label id="usuario-etiqueta" for="usuario-selector">Usuario</label>
+              <div class="user-combo" #combo (keydown)="tecladoCombo($event)">
+                <button #botonCombo id="usuario-selector" type="button" class="combo-trigger" [class.open]="desplegado()" (click)="alternarUsuarios()" [attr.aria-expanded]="desplegado()"  [attr.aria-controls]="desplegado()?'usuario-opciones':null" [disabled]="ocupado">
+                  <span class="option-avatar"><svg lucideUserRound></svg></span>
+                  <span class="option-text">@if(seleccionado();as u){<strong>{{u.nombre}}</strong><small>{{u.rol}}</small>}@else{<span class="placeholder">Selecciona un usuario</span>}</span>
+                  <svg class="combo-chevron" lucideChevronDown></svg>
+                </button>
+                @if(desplegado()){
+                  <div id="usuario-opciones" class="combo-popup" role="group" aria-label="Seleccionar usuario">
+                    <div class="combo-search"><svg lucideSearch></svg><input #buscador name="buscar" [ngModel]="filtro()" (ngModelChange)="filtro.set($event)" (keydown.enter)="$event.preventDefault()" placeholder="Buscar usuario..." aria-label="Buscar usuario" autocomplete="off"></div>
+                    <div class="user-list">
+                      @for(u of usuarios();track u.id){<button type="button" class="user-option" [class.current]="id()===u.id" [attr.aria-pressed]="id()===u.id" (click)="elegirUsuario(u.id)"><span class="option-avatar"><svg lucideUserRound></svg></span><span class="option-text"><strong>{{u.nombre}}</strong><small>{{u.rol}}</small></span>@if(id()===u.id){<svg class="option-check" lucideCheck></svg>}</button>}
+                      @empty{<p class="combo-empty">No se encontraron usuarios.</p>}
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+            <div class="login-field"><label for="clave-login">Contraseña</label><div class="password-field"><svg lucideLock></svg><input #campoClave id="clave-login" name="clave" [(ngModel)]="clave" type="password" autocomplete="current-password" placeholder="Introduce tu contraseña" required maxlength="128" [disabled]="ocupado"></div></div>
+            @if(error){<div role="alert" class="login-error">{{error}}</div>}
+          </div>
+          <footer class="login-footer"><button type="submit" class="primary-button" [disabled]="ocupado||!seleccionado()||!clave">{{ocupado?'Verificando…':'Iniciar sesión'}}</button><small>Inventar-IO · Acceso protegido</small></footer>
+        </form>
+      }
+    </section>
+  </div>
+}
+<app-confirmacion></app-confirmacion>

@@ -10,7 +10,7 @@ pub struct Interfaz { nombre: String, ip: String }
 #[derive(Clone, Serialize)]
 pub struct Conexion { ip: String, puerto: u16, clave: String, url: String }
 #[derive(Clone, Serialize, Deserialize)]
-pub struct Solicitud { id: String, datos: Value }
+pub struct Solicitud { id: String, datos: Value, ip: String }
 struct Trabajo { solicitud: Solicitud, tomado: bool, vence: Instant, respuesta: Option<Value> }
 type Cola = Arc<Mutex<Option<Trabajo>>>;
 struct Activo { conexion: Conexion, detener: Arc<AtomicBool>, cola: Cola }
@@ -31,7 +31,8 @@ pub fn red_interfaces() -> Result<Vec<Interfaz>, String> {
 }
 
 #[tauri::command]
-pub fn red_iniciar(state: State<'_, RedState>, ip: String, puerto: u16) -> Result<Conexion, String> {
+pub fn red_iniciar(state: State<'_, RedState>, datos: State<'_, crate::datos::DatosState>, ip: String, puerto: u16, token: Option<String>, automatico: Option<bool>) -> Result<Conexion, String> {
+    crate::datos::autorizar_red(datos.inner(),token.as_deref(),if automatico==Some(true){Some((ip.as_str(),puerto))}else{None})?;
     let direccion: Ipv4Addr = ip.parse().map_err(|_| "IPv4 inválida".to_string())?;
     if puerto < 1024 || !direccion.is_private() || !red_interfaces()?.iter().any(|i| i.ip == ip) {
         return Err("Selecciona una IPv4 privada del equipo y un puerto entre 1024 y 65535.".into());
@@ -60,7 +61,8 @@ pub fn red_iniciar(state: State<'_, RedState>, ip: String, puerto: u16) -> Resul
     Ok(conexion)
 }
 #[tauri::command]
-pub fn red_detener(state: State<'_, RedState>) -> Result<(), String> {
+pub fn red_detener(state: State<'_, RedState>, datos:State<'_,crate::datos::DatosState>,token:String) -> Result<(), String> {
+    crate::datos::autorizar_red(datos.inner(),Some(token.as_str()),None)?;
     let mut actual = state.inner().0.lock().map_err(|_| "Estado de red no disponible")?;
     if let Some(a) = actual.take() { a.detener.store(true, Ordering::Release); }
     Ok(())
@@ -122,14 +124,15 @@ fn atender(mut req: Request, host: &str, clave: &str, cola: &Cola, detener: &Ato
     if req.method() != &Method::Post || path != "/api" { return error(req,404,"No encontrado."); }
     if header("X-Inventar-Key").as_deref() != Some(clave) { return error(req,401,"Clave incorrecta. Copia la dirección completa desde Red."); }
     if !header("Content-Type").unwrap_or_default().starts_with("application/json") { return error(req,415,"Formato incorrecto."); }
-    if !matches!(req.body_length(), Some(n) if n > 0 && n <= 8192) { return error(req,413,"Solicitud demasiado grande o sin longitud."); }
+    if !matches!(req.body_length(), Some(n) if n > 0 && n <= 1048576) { return error(req,413,"Solicitud demasiado grande o sin longitud."); }
     let mut texto = String::new();
-    if req.as_reader().take(8193).read_to_string(&mut texto).is_err() || texto.len() > 8192 { return error(req,400,"Solicitud inválida."); }
+    if req.as_reader().take(1048577).read_to_string(&mut texto).is_err() || texto.len() > 1048576 { return error(req,400,"Solicitud inválida."); }
     let datos: Value = match serde_json::from_str(&texto) { Ok(v) => v, Err(_) => return error(req,400,"JSON inválido.") };
+    let ip = req.remote_addr().map(|a|a.ip().to_string()).unwrap_or_default();
     let vence = Instant::now() + Duration::from_secs(15);
     {
         let Ok(mut q) = cola.lock() else { return error(req,503,"Cola no disponible."); };
-        *q = Some(Trabajo { solicitud: Solicitud { id: Uuid::new_v4().to_string(), datos }, tomado: false, vence, respuesta: None });
+        *q = Some(Trabajo { solicitud: Solicitud { id: Uuid::new_v4().to_string(), datos, ip }, tomado: false, vence, respuesta: None });
     }
     while Instant::now() < vence && !detener.load(Ordering::Acquire) {
         if let Ok(mut q) = cola.lock() {
