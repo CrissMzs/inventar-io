@@ -22,6 +22,6 @@ app-sidebar {
   min-width: 0;
   height: 100%;
   overflow: auto;
-  background: #ffffff;
+  background: var(--io-255-1000, #ffffff);
   padding: 28px 32px;
 }

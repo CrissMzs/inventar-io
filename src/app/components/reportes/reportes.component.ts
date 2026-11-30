@@ -149,7 +149,7 @@ export class ReportesComponent {
   signo(n: number): string { return n > 0 ? `+${n}` : String(n); }
 
   // Valorización: fotografía actual, no saldo reconstruido al final del periodo.
-  readonly colores = ['#272727', '#575757', '#818181', '#ababab', '#d0d0d0', '#e4e4e4'];
+  readonly colores = ['var(--io-39-1000-fg, #272727)', 'var(--io-87-1000-fg, #575757)', 'var(--io-129-1000-fg, #818181)', 'var(--io-171-1000-fg, #ababab)', 'var(--io-208-1000-fg, #d0d0d0)', 'var(--io-228-1000-fg, #e4e4e4)'];
   readonly valorPorCategoria = computed(() => {
     const mapa = new Map<string, number>();
     for (const p of this.productos()) {

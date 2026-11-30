@@ -134,14 +134,17 @@ export class InventarioComponent {
     const p=this.productoSeleccionado, n=this.cantidad, r=this.stockResultante;
     return !!(p?.activo&&n!==null&&r!==null&&Number.isSafeInteger(r)&&r>=0&&r!==p.stock&&(this.tipoAjuste==='ajuste'||n>0));
   }
-  guardarAjuste():void {
+  guardandoAjuste=false;
+  async guardarAjuste():Promise<void> {
+    if(this.guardandoAjuste) return;
     this.error='';
     const p=this.productoSeleccionado, n=this.cantidad;
     if(!p||n===null||!this.ajusteValido){this.error='Introduce un ajuste de stock válido.';return;}
+    this.guardandoAjuste=true;
     try {
-      this.servicio.registrarMovimiento({productoId:p.id,tipo:this.tipoAjuste,cantidad:n,referencia:'',nota:'Movimiento realizado desde Inventario.'});
+      await this.servicio.registrarMovimiento({productoId:p.id,tipo:this.tipoAjuste,cantidad:n,referencia:'',nota:'Movimiento realizado desde Inventario.'});
       this.seleccionados.clear(); this.paginaActual=Math.min(this.paginaActual,this.totalPaginas); this.cerrarModal();
-    } catch(e) { this.error=e instanceof Error?e.message:'No se pudo actualizar el inventario.'; }
+    } catch(e) { this.error=e instanceof Error?e.message:String(e); } finally { this.guardandoAjuste=false; }
   }
   @HostListener('document:keydown.escape') cerrarConEscape():void { if(this.modalAbierto) this.cerrarModal(); }
 }

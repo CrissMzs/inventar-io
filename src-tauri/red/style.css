@@ -2,3 +2,37 @@
 
 /* Consulta de producto: mismo lenguaje visual que Entrada y Salida. */
 .view-action{grid-column:1/-1;min-height:55px;display:flex;align-items:center;gap:12px;text-align:left;font-size:16px;background:#fff}.view-action svg{flex:none}.view-chevron{margin-left:auto;font-size:25px;line-height:1;color:#777}.viewer-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}.viewer-summary .product{min-width:0;padding:15px;margin:0 0 12px}.viewer-summary .viewer-money{font-size:clamp(17px,5vw,25px);overflow-wrap:anywhere}.viewer-status{font-weight:650}.viewer-card{padding:17px;background:#fff;border:1px solid #ddd;border-radius:12px;margin:0 0 12px}.viewer-card h2{font-size:15px;margin:0 0 12px}.viewer-data{margin:0}.viewer-data>div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:10px 0;border-bottom:1px solid #eee;font-size:13px}.viewer-data>div:last-child{border:0;padding-bottom:0}.viewer-data dt{color:#666;flex-shrink:0}.viewer-data dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere;min-width:0}.viewer-description{margin:0;white-space:pre-wrap;font-size:14px}.viewer-note{font-size:12px;margin:0 0 8px}.viewer-history>div{padding:11px 0;border-bottom:1px solid #eee;display:grid;gap:4px}.viewer-history>div:last-child{border:0;padding-bottom:0}.viewer-movement-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:14px}.viewer-movement-meta{font-size:12px;color:#666;overflow-wrap:anywhere}.viewer-next{margin-top:4px}.viewer-history>p{font-size:13px;margin:0}@media(max-width:350px){.viewer-summary{grid-template-columns:1fr}.viewer-data>div{flex-wrap:wrap}.viewer-data dd{text-align:left}}
+
+.arrow-small{font-size:24px;line-height:1}.stock-chart{width:100%;height:auto;display:block;overflow:visible}.chart-grid{stroke:#ddd;stroke-width:1}.chart-label{fill:#666;font-size:10px}.chart-line{stroke:#222}.chart-dot{fill:#222}.view-action{min-height:55px}
+
+
+/* Tema compartido con Inventar-IO de escritorio. */
+:root[data-tema="oscuro"]{color-scheme:dark;background:#161616;color:#f0f0f0;--mobile-surface:#222;--mobile-border:#3d3d3d;--mobile-muted:#b5b5b5;--mobile-text:#f0f0f0}
+:root[data-tema="oscuro"] header,
+:root[data-tema="oscuro"] .product,
+:root[data-tema="oscuro"] .viewer-card,
+:root[data-tema="oscuro"] #mensaje:not(:empty){background:var(--mobile-surface);border-color:var(--mobile-border);color:var(--mobile-text)}
+:root[data-tema="oscuro"] p,
+:root[data-tema="oscuro"] .tag,
+:root[data-tema="oscuro"] .eyebrow,
+:root[data-tema="oscuro"] .product small,
+:root[data-tema="oscuro"] .product span,
+:root[data-tema="oscuro"] .viewer-data dt,
+:root[data-tema="oscuro"] .viewer-movement-meta,
+:root[data-tema="oscuro"] .view-chevron,
+:root[data-tema="oscuro"] footer{color:var(--mobile-muted)}
+:root[data-tema="oscuro"] button,
+:root[data-tema="oscuro"] input,
+:root[data-tema="oscuro"] select,
+:root[data-tema="oscuro"] textarea{background:var(--mobile-surface);color:var(--mobile-text);border-color:#535353}
+:root[data-tema="oscuro"] .primary,
+:root[data-tema="oscuro"] .logo{background:#ededed;color:#171717;border-color:#ededed}
+:root[data-tema="oscuro"] .quiet{background:transparent;border:0;color:var(--mobile-muted)}
+:root[data-tema="oscuro"] .mode .active{background:#454545;border-color:#777}
+:root[data-tema="oscuro"] .viewer-data>div,
+:root[data-tema="oscuro"] .viewer-history>div{border-color:var(--mobile-border)}
+:root[data-tema="oscuro"] .chart-grid{stroke:#484848}
+:root[data-tema="oscuro"] .chart-label{fill:var(--mobile-muted)}
+:root[data-tema="oscuro"] .chart-line{stroke:#e5e5e5}
+:root[data-tema="oscuro"] .chart-dot{fill:#e5e5e5}
+:root[data-tema="oscuro"] :is(button,input,select,textarea):focus-visible{outline:2px solid #c4c4c4;outline-offset:2px}

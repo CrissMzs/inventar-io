@@ -66,6 +66,8 @@ import {
   styleUrl: './productos.component.css'
 })
 export class ProductosComponent {
+  private readonly inventarOperacionesPendientes = new Set<string>();
+
 
   private readonly servicio = inject(ProductosService);
 
@@ -358,7 +360,8 @@ export class ProductosComponent {
 
   }
 
-  guardarProducto(): void {
+  async guardarProducto(): Promise<void> {
+    if(this.inventarOperacionesPendientes.has("guardarProducto")) return; this.inventarOperacionesPendientes.add("guardarProducto"); try {
 
     this.error = '';
 
@@ -434,11 +437,11 @@ export class ProductosComponent {
 
       if (this.productoEditando) {
 
-        this.servicio.actualizar(producto);
+        await this.servicio.actualizar(producto, this.productoEditando?.fechaActualizacion);
 
       } else {
 
-        this.servicio.crear(producto);
+        await this.servicio.crear(producto);
 
         this.busqueda = '';
         this.categoriaSeleccionada = '';
@@ -465,7 +468,9 @@ export class ProductosComponent {
 
     }
 
-  }
+  
+    } finally { this.inventarOperacionesPendientes.delete("guardarProducto"); }
+}
 
   // ===============================
   // ELIMINACIÓN
@@ -491,11 +496,12 @@ export class ProductosComponent {
 
   }
 
-  confirmarEliminacion(): void {
+  async confirmarEliminacion(): Promise<void> {
+    if(this.inventarOperacionesPendientes.has("confirmarEliminacion")) return; this.inventarOperacionesPendientes.add("confirmarEliminacion"); try {
 
     try {
 
-      this.servicio.eliminarVarios(this.idsEliminar);
+      await this.servicio.eliminarVarios(this.idsEliminar);
 
       this.idsEliminar.forEach(
         id => this.seleccionados.delete(id)
@@ -518,7 +524,9 @@ export class ProductosComponent {
 
     }
 
-  }
+  
+    } finally { this.inventarOperacionesPendientes.delete("confirmarEliminacion"); }
+}
 
   cancelarEliminacion(): void {
 

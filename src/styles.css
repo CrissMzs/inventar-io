@@ -1,15 +1,17 @@
+
+@import './tema-inventar.css';
 /* You can add global styles to this file, and also import other style files */
 :root {
-  --background: #ffffff;
-  --surface: #f6f6f6;
-  --surface-hover: #eeeeee;
+  --background: var(--io-255-1000, #ffffff);
+  --surface: var(--io-246-1000, #f6f6f6);
+  --surface-hover: var(--io-238-1000, #eeeeee);
 
-  --text: #171717;
-  --text-secondary: #666666;
+  --text: var(--io-23-1000, #171717);
+  --text-secondary: var(--io-102-1000, #666666);
 
-  --border: #e3e3e3;
-  --primary: #242424;
-  --sidebar: #191919;
+  --border: var(--io-227-1000, #e3e3e3);
+  --primary: var(--io-36-1000, #242424);
+  --sidebar: var(--io-25-1000, #191919);
 
   --radius: 12px;
   --transition: 180ms ease;
@@ -78,15 +80,15 @@ label {
 }
 
 input[type="checkbox"] {
-  accent-color: #242424;
+  accent-color: var(--io-36-1000, #242424);
   width: 17px;
   height: 17px;
   cursor: pointer;
 }
 
 ::selection {
-  background: #d9d9d9;
-  color: #111111;
+  background: var(--io-217-1000, #d9d9d9);
+  color: var(--io-17-1000-fg, #111111);
 }
 
 ::-webkit-scrollbar {
@@ -95,7 +97,7 @@ input[type="checkbox"] {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cccccc;
+  background: var(--io-204-1000, #cccccc);
   border-radius: 10px;
 }
 

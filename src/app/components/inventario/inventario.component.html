@@ -83,6 +83,6 @@
         @if(stockResultante!==null&&(stockResultante??0)>=0&&(stockResultante??0)<=p.stockMinimo){<div class="stock-warning"><svg lucideTriangleAlert></svg><span>El producto quedará en stock bajo o sin existencias.</span></div>}
       }
       @if(error){<div class="error-message" role="alert">{{error}}</div>}
-    </div><footer class="modal-footer"><button type="button" class="secondary-button" (click)="cerrarModal()">Cancelar</button><button type="submit" class="primary-button" [disabled]="ajusteForm.invalid||!ajusteValido"><svg lucideCheck></svg>Guardar ajuste</button></footer></form>
+    </div><footer class="modal-footer"><button type="button" class="secondary-button" (click)="cerrarModal()">Cancelar</button><button type="submit" class="primary-button" [disabled]="guardandoAjuste||ajusteForm.invalid||!ajusteValido"><svg lucideCheck></svg>Guardar ajuste</button></footer></form>
   </section></div>
 }

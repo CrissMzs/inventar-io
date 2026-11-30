@@ -8,16 +8,16 @@ export class SidebarComponent {
   readonly usuario = this.servicio.usuarioActual;
   readonly usuariosActivos = computed(() => this.servicio.usuarios().filter(u => u.activo));
   readonly selectorAbierto = signal(false);
-  collapsed = localStorage.getItem('inventar-io.sidebar.collapsed') === 'true';
+  get collapsed():boolean { return this.servicio.preferencias().sidebar; }
   error = '';
   menu = [
     {name:'Inicio',route:'/dashboard',icon:'home'}, {name:'Productos',route:'/productos',icon:'box'},
     {name:'Inventario',route:'/inventario',icon:'layers'}, {name:'Movimientos',route:'/movimientos',icon:'movements'},
     {name:'Reportes',route:'/reportes',icon:'reports'}, {name:'Configuración',route:'/configuracion',icon:'settings'}
   ];
-  toggleSidebar(): void { this.collapsed = !this.collapsed; try { localStorage.setItem('inventar-io.sidebar.collapsed',String(this.collapsed)); } catch {} }
+  async toggleSidebar():Promise<void> { try { await this.servicio.guardarPreferencias({sidebar:!this.collapsed}); } catch(e) { this.error=String(e); } }
   abrirUsuarios(): void { this.error=''; this.selectorAbierto.set(true); }
   cerrarUsuarios(): void { this.selectorAbierto.set(false); this.error=''; }
-  cambiarUsuario(id:string):void { try { this.servicio.cambiarUsuario(id); this.cerrarUsuarios(); } catch(e) { this.error=e instanceof Error?e.message:String(e); } }
+  async cambiarUsuario(id:string):Promise<void> { try { await this.servicio.cambiarUsuario(id); this.cerrarUsuarios(); } catch(e) { this.error=e instanceof Error?e.message:String(e); } }
   @HostListener('document:keydown.escape') escape():void { if(this.selectorAbierto()) this.cerrarUsuarios(); }
 }

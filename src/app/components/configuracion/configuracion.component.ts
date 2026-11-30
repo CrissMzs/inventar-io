@@ -1,16 +1,17 @@
 import { CommonModule } from '@angular/common';
-import { Component, ChangeDetectorRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ChangeDetectorRef, HostListener, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideSettings, LucideUsers, LucideBox, LucideMapPin, LucideInfo, LucideSearch, LucidePlus, LucidePencil, LucideTrash2, LucideX, LucideCheck, LucideBell, LucideRefreshCw, LucideBan, LucideCalendar, LucideClock, LucideFileText, LucideMonitor, LucideArrowRight, LucideUserRound, LucideChevronLeft, LucideChevronRight, } from '@lucide/angular';
 import { isTauri } from '@tauri-apps/api/core';
 import { getVersion } from '@tauri-apps/api/app';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { RedService } from '../../services/red.service';
-import { ProductosService } from '../../services/productos.service';
+import * as QRCode from 'qrcode';
+import { ProductosService, InfoCopias, Preferencias } from '../../services/productos.service';
 import { RolUsuario, UsuarioLocal, CategoriaLocal, UbicacionLocal } from '../../models/configuracion';
 import { ContadorDirective } from '../../directives/contador.directive';
 
-type Pestana = 'general' | 'usuarios' | 'categorias' | 'ubicaciones' | 'acerca' | 'red';
+type Pestana = 'general' | 'usuarios' | 'categorias' | 'ubicaciones' | 'acerca' | 'red' | 'copias';
 type Catalogo = 'usuarios' | 'categorias' | 'ubicaciones';
 type Registro = UsuarioLocal | CategoriaLocal | UbicacionLocal;
 type Fila = { id: string; nombre: string; detalle: string; activo: boolean; total: number; actual: boolean; registro: Registro };
@@ -20,7 +21,7 @@ const normalizar = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g,
   imports: [CommonModule, FormsModule, ContadorDirective, LucideSettings, LucideUsers, LucideBox, LucideMapPin, LucideInfo, LucideSearch, LucidePlus, LucidePencil, LucideTrash2, LucideX, LucideCheck, LucideBell, LucideRefreshCw, LucideBan, LucideCalendar, LucideClock, LucideFileText, LucideMonitor, LucideArrowRight, LucideUserRound, LucideChevronLeft, LucideChevronRight],
   templateUrl: './configuracion.component.html', styleUrl: './configuracion.component.css'
 })
-export class ConfiguracionComponent implements OnInit {
+export class ConfiguracionComponent implements OnInit, OnDestroy {
   private readonly servicio = inject(ProductosService);
   private readonly cd = inject(ChangeDetectorRef);
   readonly red = inject(RedService);
@@ -31,6 +32,7 @@ export class ConfiguracionComponent implements OnInit {
     { id: 'categorias', nombre: 'Categorías', descripcion: 'Organiza tus productos por categorías' },
     { id: 'ubicaciones', nombre: 'Ubicaciones', descripcion: 'Gestiona almacenes, sucursales y áreas de almacenamiento' },
     { id: 'red', nombre: 'Red', descripcion: 'Lector de códigos de barras desde el celular' },
+    { id: 'copias', nombre: 'Copias de seguridad', descripcion: 'Respaldos automáticos y restauración de datos' },
     { id: 'acerca', nombre: 'Acerca de', descripcion: 'Información del sistema y la aplicación' }
   ];
   readonly vista = computed(() => this.menu.find(m => m.id === this.pestana())!);
@@ -38,6 +40,31 @@ export class ConfiguracionComponent implements OnInit {
   readonly roles: RolUsuario[] = ['Administrador', 'Cajero', 'Almacén'];
   // Solo demostración; no se leen ni guardan en el servicio.
   general = { empresa: 'Mi Empresa', rfc: '', telefono: '', alertas: true, actualizar: true, negativo: false, fecha: 'dd/MM/yyyy', hora: '24 horas' };
+  readonly preferencias = this.servicio.preferencias;
+  readonly copias = signal<InfoCopias | null>(null);
+  readonly guardando = signal(false);
+  readonly restaurarId = signal<string | null>(null);
+  readonly qr = computed(() => {
+    const c=this.red.conexion(); if(!c) return null;
+    const m=QRCode.create(c.url,{errorCorrectionLevel:'M'}).modules;
+    let d=''; for(let y=0;y<m.size;y++) for(let x=0;x<m.size;x++) if(m.get(y,x)) d+=`M${x+4} ${y+4}h1v1h-1z`;
+    return { d, size:m.size+8 };
+  });
+  private timer = window.setInterval(()=>{if(this.pestana()==='copias'&&!this.guardando()) void this.actualizarCopias();},30000);
+  ngOnDestroy():void { window.clearInterval(this.timer); }
+  async cambiarPreferencias(cambio:Partial<Preferencias>):Promise<void> {
+    if(this.guardando()) return; this.guardando.set(true); this.error='';
+    try { await this.servicio.guardarPreferencias(cambio); } catch(e) { this.error=String(e); } finally { this.guardando.set(false); }
+  }
+  async actualizarCopias():Promise<void> { try { this.copias.set(await this.servicio.infoCopias()); } catch(e) { this.error=String(e); } }
+  async crearCopia():Promise<void> {
+    if(this.guardando()) return; this.guardando.set(true); this.error=''; this.mensaje='';
+    try { this.copias.set(await this.servicio.crearCopia()); this.mensaje='Copia guardada.'; } catch(e) { this.error=String(e); } finally { this.guardando.set(false); }
+  }
+  async restaurar():Promise<void> {
+    const id=this.restaurarId(); if(!id||this.guardando()) return; this.guardando.set(true); this.error=''; this.mensaje='';
+    try { await this.servicio.restaurarCopia(id); this.restaurarId.set(null); await this.actualizarCopias(); this.mensaje='Copia restaurada. El inventario se actualizó con los datos seleccionados.'; } catch(e) { this.error=String(e); } finally { this.guardando.set(false); }
+  }
   readonly busqueda = signal('');
   readonly pagina = signal(1);
   readonly porPagina = 5;
@@ -56,7 +83,7 @@ export class ConfiguracionComponent implements OnInit {
   readonly paginaActual = computed(() => Math.min(this.pagina(), this.totalPaginas()));
   readonly visibles = computed(() => this.filas().slice((this.paginaActual() - 1) * this.porPagina, this.paginaActual() * this.porPagina));
   readonly paginas = computed(() => { const inicio = Math.max(1, Math.min(this.paginaActual() - 2, this.totalPaginas() - 4)); return Array.from({ length: Math.min(5, this.totalPaginas() - inicio + 1) }, (_, i) => inicio + i); });
-  cambiarPestana(id: Pestana): void { if (this.pestana() === id) return; this.pestana.set(id); if (id === 'red') void this.red.refrescar(); this.busqueda.set(''); this.pagina.set(1); this.error = this.servicio.errorCarga; this.mensaje = ''; }
+  cambiarPestana(id: Pestana): void { if (this.pestana() === id) return; this.pestana.set(id); if (id === 'red') void this.red.refrescar(); this.busqueda.set(''); this.pagina.set(1); this.error = this.servicio.errorCarga; this.mensaje = ''; if(id === 'copias') void this.actualizarCopias(); }
   buscar(v: string): void { this.busqueda.set(v); this.pagina.set(1); }
   cambiarPagina(p: number): void { if (p >= 1 && p <= this.totalPaginas()) this.pagina.set(p); }
   get catalogo(): Catalogo { return this.pestana() as Catalogo; }
@@ -78,45 +105,48 @@ export class ConfiguracionComponent implements OnInit {
     this.errorModal = ''; this.modal = 'editar'; this.mensaje = '';
   }
   cerrarModal(): void { this.modal = null; this.errorModal = ''; this.eliminarFila = null; }
-  guardar(): void {
-    this.errorModal = '';
+  async guardar(): Promise<void> {
+    if(this.guardando()) return;
+    this.guardando.set(true); this.errorModal = '';
     try {
       const f = this.formulario;
       switch (this.modalCatalogo) {
-        case 'usuarios': this.servicio.guardarUsuario({ nombre: f.nombre, rol: f.rol, activo: f.activo }, this.editandoId); break;
-        case 'categorias': this.servicio.guardarCategoria(f.nombre, this.editandoId); break;
-        case 'ubicaciones': this.servicio.guardarUbicacion({ nombre: f.nombre, descripcion: f.descripcion, activo: f.activo }, this.editandoId); break;
+        case 'usuarios': await this.servicio.guardarUsuario({ nombre: f.nombre, rol: f.rol, activo: f.activo }, this.editandoId); break;
+        case 'categorias': await this.servicio.guardarCategoria(f.nombre, this.editandoId); break;
+        case 'ubicaciones': await this.servicio.guardarUbicacion({ nombre: f.nombre, descripcion: f.descripcion, activo: f.activo }, this.editandoId); break;
       }
       this.mensaje = this.editandoId ? 'Cambios guardados correctamente.' : 'Registro creado correctamente.';
       this.pagina.set(this.paginaActual()); this.cerrarModal();
-    } catch (e) { this.errorModal = e instanceof Error ? e.message : String(e); }
+    } catch (e) { this.errorModal = e instanceof Error ? e.message : String(e); } finally { this.guardando.set(false); }
   }
   pedirEliminar(f: Fila): void { this.modalCatalogo = this.catalogo; this.eliminarFila = f; this.errorModal = ''; this.modal = 'eliminar'; this.mensaje = ''; }
-  confirmarEliminar(): void {
-    if (!this.eliminarFila) return;
+  async confirmarEliminar(): Promise<void> {
+    if (!this.eliminarFila || this.guardando()) return;
+    this.guardando.set(true);
     try {
       const id = this.eliminarFila.id;
       switch (this.modalCatalogo) {
-        case 'usuarios': this.servicio.eliminarUsuario(id); break;
-        case 'categorias': this.servicio.eliminarCategoria(id); break;
-        case 'ubicaciones': this.servicio.eliminarUbicacion(id); break;
+        case 'usuarios': await this.servicio.eliminarUsuario(id); break;
+        case 'categorias': await this.servicio.eliminarCategoria(id); break;
+        case 'ubicaciones': await this.servicio.eliminarUbicacion(id); break;
       }
       this.pagina.set(this.paginaActual()); this.cerrarModal(); this.mensaje = 'Registro eliminado correctamente.';
-    } catch (e) { this.errorModal = e instanceof Error ? e.message : String(e); }
+    } catch (e) { this.errorModal = e instanceof Error ? e.message : String(e); } finally { this.guardando.set(false); }
   }
   @HostListener('document:keydown.escape') escape(): void { if (this.confirmarDemo) this.confirmarDemo = false; else if (this.modal) this.cerrarModal(); }
   readonly demoCargada = this.servicio.demoCargada;
   confirmarDemo = false;
-  cargarDemo(): void {
+  async cargarDemo(): Promise<void> {
+    if(this.guardando()) return; this.guardando.set(true);
     this.error = ''; this.mensaje = '';
     try {
-      const resultado = this.servicio.cargarDemo();
+      const resultado = await this.servicio.cargarDemo();
       this.confirmarDemo = false;
       this.mensaje = `Demo cargada: ${resultado.productos} productos y ${resultado.movimientos} movimientos.`;
     } catch (e) {
       this.error = e instanceof Error ? e.message : String(e);
       this.confirmarDemo = false;
-    }
+    } finally { this.guardando.set(false); }
   }
   version = 'Desarrollo';
   async ngOnInit(): Promise<void> { if (isTauri()) { try { this.version = 'v' + await getVersion(); } catch { this.version = 'No disponible'; } this.cd.markForCheck(); } }

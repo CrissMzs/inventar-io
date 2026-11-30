@@ -16,7 +16,7 @@ type IconoProducto = 'monitor' | 'keyboard' | 'mouse' | 'headphones' | 'laptop' 
 type Segmento = { nombre: string; unidades: number; porcentaje: number; offset: number; color: string; dash: string; duracion: string; retraso: string };
 
 const normalizar = (texto: string): string => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const colores = ['#303030', '#656565', '#939393', '#bdbdbd', '#dedede'];
+const colores = ['var(--io-48-1000-fg, #303030)', 'var(--io-101-1000-fg, #656565)', 'var(--io-147-1000-fg, #939393)', 'var(--io-189-1000-fg, #bdbdbd)', 'var(--io-222-1000-fg, #dedede)'];
 
 @Component({
   selector: 'app-dashboard',
@@ -31,6 +31,7 @@ const colores = ['#303030', '#656565', '#939393', '#bdbdbd', '#dedede'];
 export class DashboardComponent implements OnDestroy {
   private readonly servicio = inject(ProductosService);
   private readonly injector = inject(Injector);
+  readonly alertasActivas = computed(()=>this.servicio.preferencias().alertas);
   readonly productos = this.servicio.productos;
   readonly movimientos = this.servicio.movimientos;
   readonly errorCarga = this.servicio.errorCarga;

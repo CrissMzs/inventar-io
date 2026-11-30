@@ -114,8 +114,8 @@
                   <polyline [attr.points]="grafica().salidas" class="line light-line"/>
                   <polyline [attr.points]="grafica().entradas" class="line dark-line"/>
                   @for (p of grafica().puntos; track p.fecha) {
-                    <circle [attr.cx]="p.x" [attr.cy]="p.ys" r="3.2" fill="#adadad"><title>{{ p.fecha }} a {{ p.hasta }}: {{ p.salidas }} salidas</title></circle>
-                    <circle [attr.cx]="p.x" [attr.cy]="p.ye" r="3.2" fill="#222"><title>{{ p.fecha }} a {{ p.hasta }}: {{ p.entradas }} entradas</title></circle>
+                    <circle [attr.cx]="p.x" [attr.cy]="p.ys" r="3.2" fill="var(--io-173-1000-fg, #adadad)"><title>{{ p.fecha }} a {{ p.hasta }}: {{ p.salidas }} salidas</title></circle>
+                    <circle [attr.cx]="p.x" [attr.cy]="p.ye" r="3.2" fill="var(--io-34-1000-fg, #222)"><title>{{ p.fecha }} a {{ p.hasta }}: {{ p.entradas }} entradas</title></circle>
                   }
                 </g>
               </svg>
@@ -163,7 +163,7 @@
               <div class="donut-layout">
                 <div class="donut-visual">
                 <svg class="donut-chart" viewBox="0 0 240 240" role="img" aria-label="Distribución del valor actual por categoría">
-                  <circle cx="120" cy="120" r="91" fill="none" stroke="#ededed" stroke-width="34"/>
+                  <circle cx="120" cy="120" r="91" fill="none" stroke="var(--io-237-1000-fg, #ededed)" stroke-width="34"/>
                   @for (c of valorPorCategoria(); track c.nombre) {
                     @if (c.porcentaje > 0) {
                       <circle class="donut-segment" cx="120" cy="120" r="91" pathLength="100" fill="none" stroke-width="34" [attr.stroke]="c.color" [attr.stroke-dasharray]="c.dash" [attr.stroke-dashoffset]="-c.offset" transform="rotate(-90 120 120)" [style.--segment]="c.dash" [style.--segment-delay]="c.delay" [style.--segment-duration]="c.duration"><title>{{ c.nombre }}: {{ moneda(c.valor) }}</title></circle>

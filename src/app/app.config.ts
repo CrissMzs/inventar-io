@@ -1,3 +1,4 @@
+import { inicializarInventarDisco } from './services/inicializar-disco';
 import {
   ApplicationConfig,
   provideBrowserGlobalErrorListeners,
@@ -7,5 +8,6 @@ import { provideRouter, withHashLocation } from '@angular/router';
 import { routes } from "./app.routes";
 
 export const appConfig: ApplicationConfig = {
-  providers: [provideBrowserGlobalErrorListeners(), provideRouter(routes, withHashLocation())],
+  providers: [
+    inicializarInventarDisco(), provideBrowserGlobalErrorListeners(), provideRouter(routes, withHashLocation())],
 };

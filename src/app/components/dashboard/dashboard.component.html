@@ -45,7 +45,7 @@
           </div>
         }
       </div>
-      <div class="notification-root dashboard-popover-root">
+      @if (alertasActivas()) { <div class="notification-root dashboard-popover-root">
         <button class="notification-button" type="button" title="Notificaciones" [attr.aria-label]="'Notificaciones: ' + totalBajos() + ' productos con stock bajo'"
           [attr.aria-expanded]="notificacionesAbiertas()" aria-controls="notificaciones-panel" (click)="alternarNotificaciones()">
           <svg lucideBell></svg>
@@ -64,7 +64,7 @@
             <a class="popover-link" routerLink="/inventario">Ir a Inventario <svg lucideArrowRight></svg></a>
           </div>
         }
-      </div>
+      </div> }
     </div>
   </header>
 
@@ -91,7 +91,7 @@
       <div class="donut-layout">
         <div class="donut-visual">
           <svg class="donut-chart" viewBox="0 0 240 240" role="img" [attr.aria-label]="'Distribución de ' + unidadesTotales() + ' unidades por categoría'">
-            <circle cx="120" cy="120" r="96" fill="none" stroke="#eaeaea" stroke-width="39"></circle>
+            <circle cx="120" cy="120" r="96" fill="none" stroke="var(--io-234-1000-fg, #eaeaea)" stroke-width="39"></circle>
             <g transform="rotate(-90 120 120)" fill="none" stroke-width="39">
               @for (segmento of segmentos(); track $index) {
                 <circle class="donut-segment" cx="120" cy="120" r="96" pathLength="100"

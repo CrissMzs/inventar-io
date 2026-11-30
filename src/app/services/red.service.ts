@@ -3,7 +3,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 export interface InterfazRed { nombre: string; ip: string; }
 export interface ConexionRed { ip: string; puerto: number; clave: string; url: string; }
 type Solicitud = { id: string; datos: unknown };
-const PREF = 'inventar-io.red.v1';
+export interface PreferenciaRed { ip: string; puerto: number; activo: boolean; }
 @Injectable({providedIn:'root'})
 export class RedService {
   private readonly zone = inject(NgZone);
@@ -14,10 +14,12 @@ export class RedService {
   readonly ocupado = signal(false);
   readonly ip = signal('');
   readonly puerto = signal(8765);
-  private procesar?: (datos: unknown) => unknown;
+  private procesar?: (datos: unknown) => Promise<unknown>;
+  private leerPref?: () => PreferenciaRed | undefined;
+  private guardarPref?: (p: PreferenciaRed) => Promise<void>;
   private iniciado = false;
-  conectar(procesar: (datos: unknown) => unknown): void {
-    this.procesar = procesar;
+  conectar(procesar: (datos: unknown) => Promise<unknown>, leer: () => PreferenciaRed | undefined, guardar: (p: PreferenciaRed) => Promise<void>): void {
+    this.procesar = procesar; this.leerPref=leer; this.guardarPref=guardar;
     if (!this.disponible || this.iniciado) return;
     this.iniciado = true;
     void this.restaurar();
@@ -25,8 +27,7 @@ export class RedService {
   }
   private async restaurar(): Promise<void> {
     try {
-      const raw = localStorage.getItem(PREF);
-      const p = raw ? JSON.parse(raw) : null;
+      const p = this.leerPref?.();
       if (p && typeof p.ip === 'string' && Number.isInteger(p.puerto)) { this.ip.set(p.ip); this.puerto.set(p.puerto); }
       await this.refrescar();
       const actual = await invoke<ConexionRed | null>('red_estado');
@@ -45,20 +46,20 @@ export class RedService {
       if (!this.ip() && lista.length) this.ip.set(lista[0].ip);
     } catch(e) { this.error.set(String(e)); }
   }
-  private guardar(activo: boolean): void { try { localStorage.setItem(PREF,JSON.stringify({ip:this.ip(),puerto:this.puerto(),activo})); } catch { this.error.set('No se pudo guardar la preferencia de inicio automático.'); } }
+  private async guardar(activo: boolean): Promise<void> { await this.guardarPref?.({ip:this.ip(),puerto:this.puerto(),activo}); }
   async iniciar(): Promise<void> {
     if (!this.disponible || this.ocupado() || this.conexion()) return;
     this.error.set('');
     if (!this.interfaces().some(i=>i.ip===this.ip()) || !Number.isInteger(this.puerto()) || this.puerto()<1024 || this.puerto()>65535) { this.error.set('Selecciona una red y un puerto válido (1024–65535).'); return; }
     this.ocupado.set(true);
-    try { this.conexion.set(await invoke<ConexionRed>('red_iniciar',{ip:this.ip(),puerto:this.puerto()})); this.guardar(true); }
+    try { this.conexion.set(await invoke<ConexionRed>('red_iniciar',{ip:this.ip(),puerto:this.puerto()})); await this.guardar(true); }
     catch(e) { this.error.set(String(e)); }
     finally { this.ocupado.set(false); }
   }
   async detener(): Promise<void> {
     if (this.ocupado()) return;
     this.ocupado.set(true); this.error.set('');
-    try { await invoke('red_detener'); this.conexion.set(null); this.guardar(false); }
+    try { await invoke('red_detener'); this.conexion.set(null); await this.guardar(false); }
     catch(e) { this.error.set(String(e)); }
     finally { this.ocupado.set(false); }
   }
@@ -72,8 +73,8 @@ export class RedService {
       if (this.conexion() && this.procesar) {
         const s=await invoke<Solicitud|null>('red_tomar');
         if (s) {
-          const respuesta=this.zone.run(()=>{
-            try { return {ok:true,datos:this.procesar!(s.datos)}; }
+          const respuesta=await this.zone.run(async ()=>{
+            try { return {ok:true,datos:await this.procesar!(s.datos)}; }
             catch(e) { return {ok:false,error:e instanceof Error?e.message:String(e)}; }
           });
           await invoke('red_responder',{id:s.id,respuesta});

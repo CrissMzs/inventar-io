@@ -11,6 +11,7 @@
             @case ('categorias') { <svg lucideBox></svg> }
             @case ('ubicaciones') { <svg lucideMapPin></svg> }
             @case ('red') { <svg lucideMonitor></svg> }
+            @case ('copias') { <svg lucideRefreshCw></svg> }
             @case ('acerca') { <svg lucideInfo></svg> }
           }
           <span>{{ item.nombre }}</span>
@@ -27,6 +28,7 @@
               @case ('categorias') { <svg lucideBox></svg> }
               @case ('ubicaciones') { <svg lucideMapPin></svg> }
               @case ('red') { <svg lucideMonitor></svg> }
+            @case ('copias') { <svg lucideRefreshCw></svg> }
             @case ('acerca') { <svg lucideInfo></svg> }
             }
             <div><h2>{{ seccion.nombre }}</h2><p>{{ seccion.descripcion }}</p></div>
@@ -35,7 +37,7 @@
           @if (mensaje) { <div class="success-message" role="status"><svg lucideCheck></svg><span>{{ mensaje }}</span><button class="icon-button" title="Cerrar aviso" (click)="mensaje = ''"><svg lucideX></svg></button></div> }
           @switch (seccion.id) {
             @case ('general') {
-              <div class="demo-note"><svg lucideInfo></svg><span>Vista previa de ajustes. Estos controles todavía no modifican el sistema ni se guardan.</span></div>
+              <div class="demo-note"><svg lucideInfo></svg><span>Las alertas y el tema se guardan automáticamente. Los demás controles siguen siendo de ejemplo.</span></div>
               <article class="settings-card" style="--delay: 0ms">
                 <h3><svg lucideMonitor></svg> Información de la empresa</h3>
                 <div class="form-grid">
@@ -46,7 +48,8 @@
               </article>
               <article class="settings-card" style="--delay: 45ms">
                 <h3><svg lucideBox></svg> Preferencias</h3>
-                <label class="preference"><span><svg lucideBell></svg> Alertas de bajo stock</span><input class="switch" type="checkbox" role="switch" [(ngModel)]="general.alertas"></label>
+                <label class="preference"><span><svg lucideMonitor></svg> Tema de la aplicación</span><select [ngModel]="preferencias().tema" (ngModelChange)="cambiarPreferencias({tema:$event})" [disabled]="guardando()"><option value="claro">Claro</option><option value="oscuro">Oscuro</option></select></label>
+                <label class="preference"><span><svg lucideBell></svg> Alertas de bajo stock</span><input class="switch" type="checkbox" role="switch" [ngModel]="preferencias().alertas" (ngModelChange)="cambiarPreferencias({alertas:$event})" [disabled]="guardando()"></label>
                 <label class="preference"><span><svg lucideRefreshCw></svg> Actualizar stock automáticamente</span><input class="switch" type="checkbox" role="switch" [(ngModel)]="general.actualizar"></label>
                 <label class="preference"><span><svg lucideBan></svg> Permitir stock negativo</span><input class="switch" type="checkbox" role="switch" [(ngModel)]="general.negativo"></label>
               </article>
@@ -72,6 +75,17 @@
                 </div>
               </article>
             }
+            @case ('copias') {
+              <article class="settings-card"><h3>Almacenamiento local</h3><p>Se guarda en disco en cada operación. Se genera una copia cada dos horas desde la última copia, mientras Inventar-IO esté abierto. Se conservan las 20 más recientes.</p>
+                @if(copias(); as c) {
+                  <label class="field"><span>Archivo de datos</span><input readonly [value]="c.ruta"></label>
+                  <p class="hint">Próxima copia: {{ c.proxima ? (c.proxima | date:'dd/MM/yyyy HH:mm') : 'Pendiente' }}</p>
+                  @if(c.aviso) { <div class="error-message">No se pudo crear o rotar una copia: {{c.aviso}}</div> }
+                  <div class="row-actions"><button class="secondary-button" (click)="actualizarCopias()" [disabled]="guardando()">Actualizar</button><button class="primary-button" (click)="crearCopia()" [disabled]="guardando()">Crear copia ahora</button></div>
+                  <div class="backup-list">@for(b of c.copias; track b.id) { <div class="backup-row"><div><strong>{{ b.fecha | date:'dd/MM/yyyy HH:mm:ss' }}</strong><small>{{ b.bytes / 1024 | number:'1.1-1' }} KB</small></div><button class="secondary-button" (click)="restaurarId.set(b.id)" [disabled]="guardando()">Restaurar</button></div> } @empty { <p>No hay copias todavía.</p> }</div>
+                }
+              </article>
+            }
             @case ('red') {
               <article class="about-card">
                 <div class="modal-body">
@@ -93,6 +107,7 @@
                     <div class="success-message" role="status">Servidor activo · {{ c.ip }}:{{ c.puerto }}</div>
                     <label class="field"><span>Dirección completa para el celular</span><input readonly [value]="c.url" (focus)="$any($event.target).select()"></label>
                     <button type="button" class="secondary-button" (click)="red.copiar()">Copiar dirección</button>
+                    @if(qr(); as q) { <div class="qr-panel"><svg [attr.viewBox]="'0 0 '+q.size+' '+q.size" role="img" aria-label="QR de conexión al lector móvil" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path [attr.d]="q.d" fill="black"/></svg><p>Escanea para abrir la página directamente. El QR contiene el enlace completo con la clave de acceso; no lo compartas fuera de tu red.</p></div> }
                     <label class="field"><span>Clave de acceso (si abres solo la IP y el puerto)</span><input readonly [value]="c.clave" (focus)="$any($event.target).select()"></label>
                   }
                   @if (red.error()) { <div class="error-message" role="alert">{{ red.error() }}</div> }
@@ -164,11 +179,11 @@
             @if (editandoId && modalCatalogo !== 'usuarios') { <p class="hint">El cambio de nombre se aplicará a los productos asociados. El historial no se modificará.</p> }
             @if (errorModal) { <div class="error-message" role="alert">{{ errorModal }}</div> }
           </div>
-          <footer class="modal-footer"><button type="button" class="secondary-button" (click)="cerrarModal()">Cancelar</button><button type="submit" class="primary-button" [disabled]="registroForm.invalid || !formulario.nombre.trim()"><svg lucideCheck></svg>{{ editandoId ? 'Guardar cambios' : 'Crear registro' }}</button></footer>
+          <footer class="modal-footer"><button type="button" class="secondary-button" (click)="cerrarModal()">Cancelar</button><button type="submit" class="primary-button" [disabled]="guardando() || registroForm.invalid || !formulario.nombre.trim()"><svg lucideCheck></svg>{{ editandoId ? 'Guardar cambios' : 'Crear registro' }}</button></footer>
         </form>
       } @else {
         <div class="modal-body"><p>¿Deseas eliminar <strong>{{ eliminarFila?.nombre }}</strong>? El historial anterior se conservará.</p>@if (errorModal) { <div class="error-message" role="alert">{{ errorModal }}</div> }</div>
-        <footer class="modal-footer"><button class="secondary-button" (click)="cerrarModal()">Cancelar</button><button class="primary-button" (click)="confirmarEliminar()"><svg lucideTrash2></svg>Eliminar</button></footer>
+        <footer class="modal-footer"><button class="secondary-button" (click)="cerrarModal()">Cancelar</button><button class="primary-button" (click)="confirmarEliminar()" [disabled]="guardando()"><svg lucideTrash2></svg>Eliminar</button></footer>
       }
     </section>
   </div>
@@ -187,8 +202,10 @@
       </div>
       <footer class="modal-footer">
         <button type="button" class="secondary-button" (click)="confirmarDemo = false">Cancelar</button>
-        <button type="button" class="primary-button" [disabled]="demoCargada()" (click)="cargarDemo()"><svg lucideCheck></svg> Cargar demo</button>
+        <button type="button" class="primary-button" [disabled]="guardando() || demoCargada()" (click)="cargarDemo()"><svg lucideCheck></svg> Cargar demo</button>
       </footer>
     </section>
   </div>
 }
+
+@if(restaurarId()) { <div class="modal-overlay"><section class="settings-modal" role="dialog" aria-modal="true"><header class="modal-header"><h2>Restaurar copia de seguridad</h2></header><div class="modal-body"><p>Se reemplazarán los productos, movimientos, usuarios, catálogos y preferencias por los de la copia. Antes se guardará un respaldo del estado actual. Las confirmaciones móviles pendientes quedarán invalidadas.</p></div><footer class="modal-footer"><button class="secondary-button" (click)="restaurarId.set(null)" [disabled]="guardando()">Cancelar</button><button class="primary-button" (click)="restaurar()" [disabled]="guardando()">{{ guardando() ? 'Restaurando…' : 'Restaurar copia' }}</button></footer></section></div> }

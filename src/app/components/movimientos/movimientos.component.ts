@@ -82,6 +82,8 @@ import { ContadorDirective } from '../../directives/contador.directive';
   styleUrl: './movimientos.component.css'
 })
 export class MovimientosComponent {
+  private readonly inventarOperacionesPendientes = new Set<string>();
+
 
   private readonly servicio = inject(ProductosService);
 
@@ -672,7 +674,8 @@ export class MovimientosComponent {
 
   }
 
-  guardarMovimiento(): void {
+  async guardarMovimiento(): Promise<void> {
+    if(this.inventarOperacionesPendientes.has("guardarMovimiento")) return; this.inventarOperacionesPendientes.add("guardarMovimiento"); try {
 
     this.error = '';
 
@@ -688,7 +691,7 @@ export class MovimientosComponent {
 
     try {
 
-      this.servicio.registrarMovimiento({
+      await this.servicio.registrarMovimiento({
 
         productoId: this.productoSeleccionadoId,
 
@@ -717,7 +720,9 @@ export class MovimientosComponent {
 
     }
 
-  }
+  
+    } finally { this.inventarOperacionesPendientes.delete("guardarMovimiento"); }
+}
 
   // ==========================================
   // CONSULTAR DETALLES
