@@ -4,6 +4,8 @@ Sistema de gestión de inventarios local y multiusuario desarrollado con Angular
 
 **Versión:** 0.1.0 · **Desarrollador:** [CrissMzs](https://github.com/CrissMzs)
 
+# Contraseña primer uso: 3312 (Cambiar en ajustes)
+
 [Descargas](https://github.com/CrissMzs/inventar-io/releases) · [Issues](https://github.com/CrissMzs/inventar-io/issues)
 
 ![Vista principal](docs/capturas/dashboard.png)
